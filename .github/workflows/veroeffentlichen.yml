@@ -1,0 +1,105 @@
+name: Website bauen und veröffentlichen
+
+# Bei jedem Push und Pull Request wird nur gebaut und geprüft.
+# Live geht die Seite nur per Knopfdruck: Actions → „Website bauen und veröffentlichen“ → „Run workflow“.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: veroeffentlichen-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  bauen:
+    name: Bauen und prüfen
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Seite bauen
+        run: python3 build/build.py
+
+      - name: Prüfen, ob site/ zum Generator passt
+        run: |
+          if [ -n "$(git status --porcelain -- site)" ]; then
+            echo "::error::site/ ist nicht aktuell. Bitte lokal 'python3 build/build.py' ausführen und das Ergebnis mit einchecken."
+            git status --porcelain -- site
+            exit 1
+          fi
+          echo "site/ ist aktuell."
+
+  veroeffentlichen:
+    name: Zu IONOS hochladen und Cloudflare leeren
+    needs: bauen
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      SFTP_HOST: ${{ secrets.SFTP_HOST }}
+      SFTP_USER: ${{ secrets.SFTP_USER }}
+      LFTP_PASSWORD: ${{ secrets.SFTP_PASSWORD }}
+      SFTP_DIR: ${{ vars.SFTP_DIR || '/Immo' }}
+      CF_ZONE_ID: ${{ secrets.CF_ZONE_ID }}
+      CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+    steps:
+      - name: Secrets prüfen
+        run: |
+          fehlt=""
+          for n in SFTP_HOST SFTP_USER LFTP_PASSWORD CF_ZONE_ID CF_API_TOKEN; do
+            [ -n "${!n}" ] || fehlt="$fehlt $n"
+          done
+          if [ -n "$fehlt" ]; then
+            echo "::error::Fehlende Secrets:${fehlt/LFTP_PASSWORD/SFTP_PASSWORD}. Bitte unter Settings → Secrets and variables → Actions anlegen."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Seite bauen
+        run: python3 build/build.py
+
+      - name: lftp installieren
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp
+
+      - name: Per SFTP nach IONOS hochladen
+        # Lädt alles aus site/ hoch, auch versteckte Dateien wie .htaccess.
+        # Auf dem Server wird nichts gelöscht.
+        run: |
+          lftp -u "$SFTP_USER" --env-password "sftp://$SFTP_HOST" -e "
+            set sftp:auto-confirm yes;
+            set net:max-retries 3;
+            set net:timeout 30;
+            mirror --reverse --verbose --parallel=4 site/ '$SFTP_DIR/';
+            bye"
+
+      - name: Cloudflare-Zwischenspeicher leeren
+        run: |
+          antwort=$(curl -sS -X POST "https://api.cloudflare.com/client/v4/zones/$CF_ZONE_ID/purge_cache" \
+            -H "Authorization: Bearer $CF_API_TOKEN" \
+            -H "Content-Type: application/json" \
+            --data '{"purge_everything":true}')
+          if echo "$antwort" | python3 -c 'import json,sys; sys.exit(0 if json.load(sys.stdin).get("success") else 1)'; then
+            echo "Cloudflare-Zwischenspeicher geleert."
+          else
+            echo "::error::Cloudflare hat den Zwischenspeicher nicht geleert: $antwort"
+            exit 1
+          fi
+
+      - name: Live-Seite prüfen
+        run: |
+          code=$(curl -sS -o /dev/null -w '%{http_code}' https://buchert-immobilien.de/)
+          echo "Startseite antwortet mit HTTP $code"
+          [ "$code" = "200" ]

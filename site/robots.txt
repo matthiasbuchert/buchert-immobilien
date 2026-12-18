@@ -1,0 +1,62 @@
+# Such- und KI-Crawler ausdrücklich erlaubt
+User-agent: *
+Allow: /
+Disallow: /danke/
+Disallow: /fehler/
+
+User-agent: Googlebot
+Allow: /
+Disallow: /danke/
+Disallow: /fehler/
+
+User-agent: Bingbot
+Allow: /
+Disallow: /danke/
+Disallow: /fehler/
+
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /danke/
+Disallow: /fehler/
+
+User-agent: ChatGPT-User
+Allow: /
+Disallow: /danke/
+Disallow: /fehler/
+
+User-agent: GPTBot
+Allow: /
+Disallow: /danke/
+Disallow: /fehler/
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /danke/
+Disallow: /fehler/
+
+User-agent: ClaudeBot
+Allow: /
+Disallow: /danke/
+Disallow: /fehler/
+
+User-agent: Claude-User
+Allow: /
+Disallow: /danke/
+Disallow: /fehler/
+
+User-agent: Claude-SearchBot
+Allow: /
+Disallow: /danke/
+Disallow: /fehler/
+
+User-agent: Applebot
+Allow: /
+Disallow: /danke/
+Disallow: /fehler/
+
+User-agent: Google-Extended
+Allow: /
+Disallow: /danke/
+Disallow: /fehler/
+
+Sitemap: https://buchert-immobilien.de/sitemap.xml
