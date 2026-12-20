@@ -610,10 +610,6 @@ def sell_form(lp=False):
 <fieldset class="step" data-title="Wohin darf ich die Bewertung schicken?">
 <legend>5. Adresse und Kontakt</legend>
 <div class="field"><label for="v-adresse">Adresse der Wohnung *</label><input id="v-adresse" name="adresse" type="text" autocomplete="off" placeholder="Straße, Hausnummer, PLZ" required minlength="6"></div>
-<div class="field"><p class="label">Ist das auch Ihre Kontaktadresse?</p>
-<div class="seg" role="radiogroup" data-seg><span class="seg-pill" aria-hidden="true"></span><label><input type="radio" name="kontakt_gleich" value="ja" checked><span>Ja, gleiche Adresse</span></label><label><input type="radio" name="kontakt_gleich" value="nein"><span>Nein, andere Adresse</span></label></div>
-</div>
-<div class="reveal-field" data-kontakt-adr><div><div class="field"><label for="v-kadr">Ihre Kontaktadresse *</label><input id="v-kadr" name="kontaktadresse" type="text" autocomplete="street-address" placeholder="Straße, Hausnummer, PLZ, Ort" minlength="6" disabled></div></div></div>
 {contact_fields(p, "für Ihre schriftliche Bewertung", "für Rückfragen zu Ihrer Wohnung")}
 {consent(p, "zur Erstellung der Bewertung")}
 {stepnav(True, "Bewertung kostenlos anfordern")}
