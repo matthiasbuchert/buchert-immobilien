@@ -1029,13 +1029,6 @@ def page_district(key):
     url = DOMAIN + path
     service = {"@type": "Service", "@id": url + "#leistung", "name": f"Wohnung verkaufen in {d['name']}", "serviceType": "Immobilienvermittlung", "provider": {"@id": DOMAIN + "/#organisation"}, "areaServed": {"@type": "Place", "name": d["name"] if d["name"].startswith("Berlin") else "Berlin-" + d["name"]}, "url": url}
     extra = []
-    if key == "mitte":
-        extra.append({"@type": "Dataset", "@id": url + "#marktdaten", "name": "Eigentumswohnungen im Ortsteil Berlin-Mitte: Verkäufe und Kaufpreise 2021 bis 2025",
-                      "description": "Anzahl der Verkäufe, Preisspanne und mittlerer Kaufpreis je m² Wohnfläche für Eigentumswohnungen im Ortsteil Mitte, nach den Immobilienmarktberichten des Gutachterausschusses für Grundstückswerte in Berlin.",
-                      "temporalCoverage": "2021/2025", "spatialCoverage": {"@type": "Place", "name": "Berlin-Mitte"},
-                      "creator": {"@type": "GovernmentOrganization", "name": "Gutachterausschuss für Grundstückswerte in Berlin"},
-                      "isBasedOn": "https://www.berlin.de/gutachterausschuss/marktinformationen/marktanalyse/", "publisher": {"@id": DOMAIN + "/#organisation"},
-                      "variableMeasured": ["Anzahl Verkäufe", "Mittlerer Kaufpreis €/m² Wohnfläche", "Preisspanne €/m² Wohnfläche"], "inLanguage": "de-DE"})
     out = head(d["title"], d["desc"], path, extra + [service, faq_schema(url, d["faq"]), crumbs_schema([("Startseite", "/"), ("Verkaufen", "/verkaufen/"), (f"Wohnung verkaufen in {d['short']}", path)])])
     out += header("verkaufen")
     others = "".join(f'<a class="area" href="{u}"><strong>{n}</strong><span>Wohnung verkaufen &gt;&gt;</span></a>' for n, u in DISTRICTS if u != path)
