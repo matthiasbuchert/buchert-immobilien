@@ -1060,3 +1060,10 @@ body.home main>section.lp-flow{position:relative;z-index:1}
   .ph-st,.ph-lock,.ph-noti,.ph-widget,.ph-note-d{zoom:1}
   .lp-flow-clock>span{max-width:none}
 }
+/* Cookie-Hinweis: Einzelauswahl */
+.cc-opts{display:flex;flex-direction:column;gap:10px;padding:12px 0 2px;border-top:1px solid rgba(0,0,0,.1)}
+.cc-opts[hidden]{display:none}
+.cc-opt{display:flex;gap:10px;align-items:flex-start;cursor:pointer}
+.cc-opt input{width:18px;height:18px;margin:2px 0 0;flex:none;accent-color:var(--accent)}
+.cc-opt strong{display:block;font-weight:600}
+.cc-box .cc-open{font:inherit;min-height:0;color:inherit;vertical-align:baseline}

@@ -12,7 +12,11 @@ TODAY = "2026-11-22"
 GOOGLE_ADS_ID = "AW-18592537973"          # z. B. "AW-123456789"
 GOOGLE_ADS_CONV_VERKAUF = "m8vVCIz9icgdEPW6zqFF"  # Conversion-Label für Bewertungsanfragen, z. B. "AbCdEfGh123"
 ADS_PATH = "/wohnung-bewerten-mitte/"
-ASSET_VERSION = "20261216-2"  # bei jeder Design- oder Script-Änderung erhöhen
+# Statistik: erst eintragen, wenn die Konten stehen. Leer = aus. Laufen nur mit Einwilligung im Cookie-Hinweis.
+GA4_ID = "G-88NZJ95JMR"          # Google Analytics 4, Mess-ID, z. B. "G-ABC123XYZ"
+CLARITY_ID = "zwo60gb054"      # Microsoft Clarity, Projekt-ID, z. B. "abcd1234ef"
+TRACKING = bool(GOOGLE_ADS_ID or GA4_ID or CLARITY_ID)
+ASSET_VERSION = "20261221-1"  # bei jeder Design- oder Script-Änderung erhöhen
 
 ORG = {
     "@type": ["RealEstateAgent", "LocalBusiness"],
@@ -94,19 +98,33 @@ def head(title, desc, path, extra_schema=(), robots="index,follow"):
 
 
 def ads_config():
-    if not GOOGLE_ADS_ID:
+    if not TRACKING:
         return ""
-    return f'\n<script>window.BI_ADS={{id:"{GOOGLE_ADS_ID}",verkauf:"{GOOGLE_ADS_CONV_VERKAUF}"}}</script>'
+    return f'\n<script>window.BI_ADS={{id:"{GOOGLE_ADS_ID}",verkauf:"{GOOGLE_ADS_CONV_VERKAUF}",ga:"{GA4_ID}",clarity:"{CLARITY_ID}"}}</script>'
 
 
 def consent_banner():
-    if not GOOGLE_ADS_ID:
+    if not TRACKING:
         return ""
-    return '''<div class="cc" role="dialog" aria-modal="false" aria-labelledby="cc-h" data-cc hidden>
+    stat = bool(GA4_ID or CLARITY_ID)
+    tools = " und ".join(n for n, on in (("Google Analytics", GA4_ID), ("Microsoft Clarity", CLARITY_ID)) if on)
+    firmen = "Google und Microsoft" if (CLARITY_ID and (GA4_ID or GOOGLE_ADS_ID)) else ("Microsoft" if CLARITY_ID else "Google")
+    zwecke = []
+    if stat:
+        zwecke.append(f"zur Statistik ({tools}), damit wir sehen, wie die Website genutzt wird,")
+    if GOOGLE_ADS_ID:
+        zwecke.append("zur Messung, ob unsere Google-Anzeigen zu Anfragen führen")
+    opts = '<label class="cc-opt"><input type="checkbox" checked disabled><span><strong>Notwendig</strong> Speichert nur Ihre Auswahl.</span></label>'
+    if stat:
+        opts += f'<label class="cc-opt"><input type="checkbox" data-cc-stat><span><strong>Statistik</strong> {tools}: welche Seiten besucht und was angeklickt wird. Formulareingaben werden nicht erfasst.</span></label>'
+    if GOOGLE_ADS_ID:
+        opts += '<label class="cc-opt"><input type="checkbox" data-cc-ads><span><strong>Werbung</strong> Google Ads: ob eine Anzeige zu einer Anfrage geführt hat.</span></label>'
+    return f'''<div class="cc" role="dialog" aria-modal="false" aria-labelledby="cc-h" data-cc hidden>
 <div class="cc-box">
 <p class="cc-h" id="cc-h">Ihre Privatsphäre</p>
-<p>Mit Ihrer Einwilligung messen wir über Google-Cookies, ob unsere Anzeigen zu Anfragen führen. Dabei werden Daten an Google übermittelt, auch in die USA. Widerruf jederzeit möglich. <a href="/datenschutz/#google-ads">Datenschutz</a></p>
-<div class="cc-btns"><button type="button" class="btn" data-cc-deny>Nur notwendige</button><button type="button" class="btn" data-cc-ok>Einverstanden</button></div>
+<p>Mit Ihrer Einwilligung nutzen wir Cookies und ähnliche Techniken {" sowie ".join(zwecke)}. Dabei werden Daten an {firmen} übermittelt, auch in die USA. Widerruf jederzeit möglich. <a href="/datenschutz/#cookies">Datenschutz</a> · <button type="button" class="linkbtn cc-open" data-cc-more>Einzeln auswählen</button></p>
+<div class="cc-opts" data-cc-opts hidden>{opts}</div>
+<div class="cc-btns"><button type="button" class="btn" data-cc-deny>Nur notwendige</button><button type="button" class="btn" data-cc-ok>Alle akzeptieren</button></div>
 </div>
 </div>
 '''
@@ -148,7 +166,7 @@ FOOTER = f'''</main>
 <a href="/wohnung-verkaufen-berlin-mitte/">Mitte</a>
 <a href="/impressum/">Impressum</a>
 <a href="/datenschutz/">Datenschutz</a>
-{'<button type="button" class="linkbtn cc-open" data-cc-open>Cookie-Einstellungen</button>' if GOOGLE_ADS_ID else ''}
+{'<button type="button" class="linkbtn cc-open" data-cc-open>Cookie-Einstellungen</button>' if TRACKING else ''}
 </nav>
 </div>
 </footer>
@@ -455,7 +473,7 @@ def contact_modal():
 <div class="more-box" role="dialog" aria-modal="true" aria-labelledby="ko-h">
 <div class="more-head"><div><p class="eyebrow">Kontakt</p><h3 id="ko-h">Sprechen Sie uns an.</h3></div><a class="more-x" href="#fragen" data-modal-close aria-label="Fenster schließen">&times;</a></div>
 <p class="small muted more-hint">Wir melden uns persönlich. Oder rufen Sie direkt an: <a href="tel:{PHONE_INTL}">{PHONE_DISPLAY}</a></p>
-<form method="post" action="/anfrage.php" class="stack" style="gap:16px" novalidate data-contact-form>
+<form data-clarity-mask="True" method="post" action="/anfrage.php" class="stack" style="gap:16px" novalidate data-contact-form>
 <input type="hidden" name="typ" value="kontakt">
 <input type="hidden" name="thema" value="Allgemeine Anfrage" data-contact-thema>
 {HIDDEN.format(p="c")}
@@ -495,7 +513,7 @@ def opt(name, value, label, typ="radio", sub=""):
 # ---------- Leitfaden-Pop-up (nur Startseite) ----------
 # Dateien: site/assets/leitfaden/ (PDF, 2 Vorschaubilder, leitfaden.css, leitfaden.js).
 # Kein Formular, keine Datenerfassung; das Skript merkt sich nur per sessionStorage, dass es geschlossen wurde.
-LEITFADEN_VERSION = "20261221-3"  # bei Änderung an leitfaden.css/.js erhöhen
+LEITFADEN_VERSION = "20261221-4"  # bei Änderung an leitfaden.css/.js erhöhen
 LEITFADEN_PDF = "/assets/leitfaden/Leitfaden_Moeblierte_Vermietung_Berlin.pdf"
 LEITFADEN_CSS = f'<link rel="stylesheet" href="/assets/leitfaden/leitfaden.css?v={LEITFADEN_VERSION}">'
 LEITFADEN_POPUP = f'''<div class="bi-lg-overlay" id="bi-lg" role="dialog" aria-modal="true" aria-labelledby="bi-lg-h" hidden>
@@ -594,7 +612,7 @@ def sell_form(lp=False):
             return f'<div class="chips{cls}" role="radiogroup">' + "".join(
                 f'<label class="chip"><input type="radio" name="{name}" value="{esc(v)}"><span>{l}</span></label>' for v, l in items) + '</div>'
         energie = chips("energie", [(k, f'<i class="ek ek-{k.replace("+", "p").lower()}"></i>{k}') for k in ["A+", "A", "B", "C", "D", "E", "F", "G", "H"]] + [("Weiß ich nicht", "Weiß ich nicht")], " chips-ek")
-        return f'''<form class="panel lp-panel" id="bewertung-form" method="post" action="/anfrage.php" data-steps novalidate>
+        return f'''<form data-clarity-mask="True" class="panel lp-panel" id="bewertung-form" method="post" action="/anfrage.php" data-steps novalidate>
 <input type="hidden" name="typ" value="verkauf">
 {HIDDEN.format(p=p)}
 <div class="panel-head"><h3 data-step-title>Wie viele Zimmer hat Ihre Wohnung?</h3><span class="progress-label" data-step-label>Schritt 1 von 5</span></div>
@@ -649,7 +667,7 @@ def sell_form(lp=False):
 </fieldset>
 </form>
 <p class="lp-micro"><span>Dauert 2 Minuten</span><span>Kostenlos</span><span>Ihre Daten bleiben bei mir</span></p>'''
-    return f'''<form class="panel" id="bewertung-form" method="post" action="/anfrage.php" data-steps novalidate>
+    return f'''<form data-clarity-mask="True" class="panel" id="bewertung-form" method="post" action="/anfrage.php" data-steps novalidate>
 <input type="hidden" name="typ" value="verkauf">
 {HIDDEN.format(p=p)}
 <div class="panel-head"><h3 data-step-title>Wo liegt Ihre Wohnung?</h3><span class="progress-label" data-step-label>Schritt 1 von 5</span></div>
@@ -881,7 +899,7 @@ def bezirk_map():
 
 def buy_form():
     p = "k"
-    return f'''<form class="panel" id="suchprofil-form" method="post" action="/anfrage.php" data-steps novalidate>
+    return f'''<form data-clarity-mask="True" class="panel" id="suchprofil-form" method="post" action="/anfrage.php" data-steps novalidate>
 <input type="hidden" name="typ" value="kauf">
 {HIDDEN.format(p=p)}
 <div class="panel-head"><h3 data-step-title>Wo suchen Sie?</h3><span class="progress-label" data-step-label>Schritt 1 von 5</span></div>
@@ -1115,7 +1133,7 @@ def page_thanks():
 <p data-thanks-text>Eine Bestätigung erhalten Sie per E-Mail.</p>
 <p><a href="/">Zur Startseite</a></p>
 </div>
-<form class="panel" id="rueckruf-form" method="post" action="/anfrage.php" data-callback novalidate>
+<form data-clarity-mask="True" class="panel" id="rueckruf-form" method="post" action="/anfrage.php" data-callback novalidate>
 <input type="hidden" name="typ" value="rueckruf">
 <input type="hidden" name="ref" value="">
 {HIDDEN.format(p="r")}
@@ -1206,14 +1224,27 @@ def page_imprint():
 
 
 def datenschutz_cookies():
-    if not GOOGLE_ADS_ID:
+    if not TRACKING:
         return '<h2>3. Keine Cookies, keine Analyse-Werkzeuge</h2>'
-    return '''<h2 id="google-ads">3. Cookies und Google Ads Conversion-Tracking</h2>
-<p>Ich schalte Anzeigen über Google Ads und möchte messen, ob diese zu Anfragen führen. Nur wenn Sie im Cookie-Hinweis „Einverstanden“ wählen, wird der Google-Tag der Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Irland, geladen. Dabei werden Cookies auf Ihrem Gerät gespeichert und Informationen wie Ihre IP-Adresse, die Kennung des angeklickten Werbelinks, die aufgerufenen Seiten und der Zeitpunkt einer Anfrage an Google übermittelt. Die Inhalte Ihrer Formulareingaben werden nicht an Google übertragen.</p>
-<p>Rechtsgrundlage ist Ihre Einwilligung nach Art. 6 Abs. 1 lit. a DSGVO und § 25 Abs. 1 TDDDG. Google kann Daten auch in die USA übermitteln. Google LLC ist unter dem EU-US Data Privacy Framework zertifiziert, auf dessen Grundlage ein Angemessenheitsbeschluss der EU-Kommission besteht. Die Cookies werden höchstens 90 Tage gespeichert. Ihre Auswahl selbst speichere ich ohne Ablaufdatum in Ihrem Browser, damit der Hinweis nicht bei jedem Besuch erscheint.</p>
-<p>Sie können Ihre Einwilligung jederzeit mit Wirkung für die Zukunft widerrufen, über den Link „Cookie-Einstellungen“ unten auf jeder Seite. Ohne Einwilligung wird Google nicht geladen, und die Website funktioniert uneingeschränkt.</p>
-<p>Weitere Informationen: <a href="https://policies.google.com/privacy" rel="noopener">Datenschutzerklärung von Google</a>.</p>
+    out = '''<h2 id="cookies">3. Cookies, Statistik und Werbemessung</h2>
+<p>Die folgenden Dienste werden nur geladen, wenn Sie im Cookie-Hinweis zustimmen, entweder mit „Alle akzeptieren“ oder einzeln über „Einzeln auswählen“. Rechtsgrundlage ist Ihre Einwilligung nach Art. 6 Abs. 1 lit. a DSGVO und § 25 Abs. 1 TDDDG. Ohne Einwilligung wird keiner dieser Dienste geladen, und die Website funktioniert uneingeschränkt. Ihre Auswahl selbst speichere ich ohne Ablaufdatum in Ihrem Browser, damit der Hinweis nicht bei jedem Besuch erscheint.</p>
+<p>Sie können Ihre Einwilligung jederzeit mit Wirkung für die Zukunft widerrufen oder ändern, über den Link „Cookie-Einstellungen“ unten auf jeder Seite. Die Inhalte Ihrer Formulareingaben werden an keinen dieser Dienste übertragen.</p>'''
+    if GA4_ID:
+        out += '''
+<h3 id="google-analytics">Statistik: Google Analytics</h3>
+<p>Mit Google Analytics 4 der Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Irland, werte ich aus, wie die Website genutzt wird: welche Seiten aufgerufen werden, über welchen Weg Besucher kommen (zum Beispiel über eine Anzeige oder die Google-Suche), wie lange sie bleiben, welche Schaltflächen sie anklicken, ob sie ein Formular beginnen und an welchem Schritt sie es verlassen. Dabei werden Cookies gespeichert und Angaben wie gekürzte IP-Adresse, ungefährer Standort (Stadt), Gerät, Browser, Zeitpunkt und Herkunftsseite verarbeitet. Ich erhalte nur zusammengefasste Auswertungen, keine Namen. Google-Signale und Werbepersonalisierung sind ausgeschaltet. Die Cookies werden höchstens zwei Jahre gespeichert, die Auswertungsdaten nach 14 Monaten gelöscht. Mit Google besteht ein Vertrag zur Auftragsverarbeitung. Weitere Informationen: <a href="https://policies.google.com/privacy" rel="noopener">Datenschutzerklärung von Google</a>.</p>'''
+    if CLARITY_ID:
+        out += '''
+<h3 id="clarity">Statistik: Microsoft Clarity</h3>
+<p>Mit Microsoft Clarity der Microsoft Ireland Operations Limited, One Microsoft Place, South County Business Park, Leopardstown, Dublin 18, Irland, sehe ich, wie Besucher die Seiten bedienen: Mausbewegungen, Klicks und Scrollen werden als Wärmebilder und als anonyme Sitzungsaufzeichnungen dargestellt. So erkenne ich, wo die Website unklar ist. Eingaben in Formularfelder werden dabei unkenntlich gemacht und nicht übertragen. Verarbeitet werden außerdem Gerät, Browser, ungefährer Standort und Zeitpunkt. Clarity speichert die Cookies _clck (ein Jahr) und _clsk (ein Tag). Sitzungsaufzeichnungen werden nach 30 Tagen gelöscht, zusammengefasste Auswertungen spätestens nach 13 Monaten. Weitere Informationen: <a href="https://privacy.microsoft.com/de-de/privacystatement" rel="noopener">Datenschutzerklärung von Microsoft</a>.</p>'''
+    if GOOGLE_ADS_ID:
+        out += '''
+<h3 id="google-ads">Werbung: Google Ads Conversion-Tracking</h3>
+<p>Ich schalte Anzeigen über Google Ads und möchte messen, ob diese zu Anfragen führen. Wenn Sie der Kategorie „Werbung“ zustimmen, wird der Google-Tag der Google Ireland Limited geladen. Dabei werden Cookies auf Ihrem Gerät gespeichert und Informationen wie Ihre IP-Adresse, die Kennung des angeklickten Werbelinks, die aufgerufenen Seiten und der Zeitpunkt einer Anfrage an Google übermittelt. Die Cookies werden höchstens 90 Tage gespeichert.</p>'''
+    out += '''
+<p>Google und Microsoft können Daten auch in die USA übermitteln. Google LLC und Microsoft Corporation sind unter dem EU-US Data Privacy Framework zertifiziert, auf dessen Grundlage ein Angemessenheitsbeschluss der EU-Kommission besteht.</p>
 <h2>3a. Schriftarten</h2>'''
+    return out
 
 
 def page_privacy():
@@ -1228,7 +1259,7 @@ def page_privacy():
 <h2>2. Hosting und Server-Protokolle</h2>
 <p>Diese Website wird bei der IONOS SE, Elgendorfer Str. 57, 56410 Montabaur, auf Servern in Deutschland betrieben. Beim Aufruf der Website verarbeitet der Server technisch notwendige Daten wie IP-Adresse, Datum und Uhrzeit, aufgerufene Seite und Browsertyp in Protokolldateien. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO, unser berechtigtes Interesse am sicheren und stabilen Betrieb der Website. Mit IONOS besteht ein Vertrag zur Auftragsverarbeitung.</p>
 {datenschutz_cookies()}
-{'<p>Schriftarten werden vom eigenen Server geladen, es werden keine Daten an Google Fonts übertragen.</p>' if GOOGLE_ADS_ID else '<p>Diese Website setzt keine Cookies und verwendet keine Analyse- oder Werbewerkzeuge. Schriftarten werden vom eigenen Server geladen, es werden keine Daten an Google Fonts übertragen.</p>'}
+{'<p>Schriftarten werden vom eigenen Server geladen, es werden keine Daten an Google Fonts übertragen.</p>' if TRACKING else '<p>Diese Website setzt keine Cookies und verwendet keine Analyse- oder Werbewerkzeuge. Schriftarten werden vom eigenen Server geladen, es werden keine Daten an Google Fonts übertragen.</p>'}
 <h2>4. Bewertungs-, Suchprofil- und Rückrufformular</h2>
 <p>Wenn Sie ein Formular absenden, verarbeite ich Ihre Angaben zur Wohnung oder zu Ihrer Suche sowie Name, E-Mail-Adresse, Telefonnummer und gegebenenfalls Ihren Wunschtermin für einen Rückruf. Zweck ist die Erstellung der Bewertung, die Zusendung passender Angebote und die Kontaktaufnahme dazu. Rechtsgrundlage ist Ihre Einwilligung nach Art. 6 Abs. 1 lit. a DSGVO sowie die Durchführung vorvertraglicher Maßnahmen nach Art. 6 Abs. 1 lit. b DSGVO.</p>
 <p>Mit dem Formular wird außerdem übermittelt, über welche Seite und gegebenenfalls über welche Anzeige oder Kampagne Sie auf die Website gekommen sind. Diese Angabe stammt aus der aufgerufenen Webadresse, dafür werden keine Cookies gesetzt.</p>
@@ -1365,7 +1396,7 @@ def page_ads():
 <footer class="site-footer">
 <div class="wrap">
 <address><strong>Buchert Immobilien · Matthias Buchert · Der Mitte-Makler</strong><span>Granseer Straße 8, 10435 Berlin</span><span><a href="tel:{PHONE_INTL}">{PHONE_DISPLAY}</a> · <a href="mailto:{EMAIL}">{EMAIL}</a></span></address>
-<nav aria-label="Rechtliches"><a href="/">Website</a><a href="/impressum/">Impressum</a><a href="/datenschutz/">Datenschutz</a>{'<button type="button" class="linkbtn cc-open" data-cc-open>Cookie-Einstellungen</button>' if GOOGLE_ADS_ID else ''}</nav>
+<nav aria-label="Rechtliches"><a href="/">Website</a><a href="/impressum/">Impressum</a><a href="/datenschutz/">Datenschutz</a>{'<button type="button" class="linkbtn cc-open" data-cc-open>Cookie-Einstellungen</button>' if TRACKING else ''}</nav>
 </div>
 </footer>
 {consent_banner()}
@@ -1481,7 +1512,7 @@ def page_rechner():
 <section class="section band rc-band" aria-labelledby="rc-h">
 <div class="wrap">
 <div class="rc">
-<form class="panel rc-in" id="rechner" method="post" action="/anfrage.php" novalidate>
+<form data-clarity-mask="True" class="panel rc-in" id="rechner" method="post" action="/anfrage.php" novalidate>
 <input type="hidden" name="typ" value="rechner">
 {HIDDEN.format(p="rc")}<input type="hidden" name="ergebnis" value="">
 <fieldset><legend>Ihre Wohnung</legend>

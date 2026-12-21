@@ -183,39 +183,141 @@
     document.querySelectorAll('input[name="quelle"]').forEach(function (i) { i.value = wert; });
   })();
 
-  // ---------- Einwilligung und Google Ads (nur wenn konfiguriert) ----------
+  // ---------- Einwilligung, Statistik (Google Analytics, Microsoft Clarity) und Google Ads ----------
+  // Ohne Einwilligung wird nichts davon geladen. window.biTrack(name, daten) meldet Ereignisse nur mit Statistik-Einwilligung.
+  window.biTrack = function () {};
   (function () {
-    var cfg = window.BI_ADS; if (!cfg || !cfg.id) return;
+    var cfg = window.BI_ADS; if (!cfg || !(cfg.id || cfg.ga || cfg.clarity)) return;
+    var hatStat = !!(cfg.ga || cfg.clarity), hatAds = !!cfg.id;
     var KEY = "bi-consent", box = document.querySelector("[data-cc]");
+    var opts = box && box.querySelector("[data-cc-opts]");
+    var cbStat = box && box.querySelector("[data-cc-stat]"), cbAds = box && box.querySelector("[data-cc-ads]");
+    var okBtn = box && box.querySelector("[data-cc-ok]");
     function lies() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
     function merke(v) { try { localStorage.setItem(KEY, v); } catch (e) {} }
-    var geladen = false;
-    function ladeGoogle() {
-      if (geladen) return; geladen = true;
-      window.dataLayer = window.dataLayer || [];
-      window.gtag = function () { dataLayer.push(arguments); };
-      gtag("consent", "default", { ad_storage: "granted", ad_user_data: "granted", ad_personalization: "denied", analytics_storage: "denied" });
-      gtag("js", new Date()); gtag("config", cfg.id);
-      var sc = document.createElement("script"); sc.async = true; sc.src = "https://www.googletagmanager.com/gtag/js?id=" + encodeURIComponent(cfg.id);
-      document.head.appendChild(sc);
-      // Conversion: Danke-Seite nach einer Bewertungsanfrage
-      var t = new URLSearchParams(location.search).get("t");
-      if (location.pathname.indexOf("/danke") === 0 && t === "verkauf" && cfg.verkauf) {
-        gtag("event", "conversion", { send_to: cfg.id + "/" + cfg.verkauf, transaction_id: new URLSearchParams(location.search).get("ref") || "" });
-      }
+    // Gespeichert als "v2|<statistik>|<werbung>", z. B. "v2|1|0". Alte Werte ("granted"/"denied") galten nur für Google Ads.
+    function stand() {
+      var v = lies() || "";
+      if (v.indexOf("v2|") === 0) { var p = v.split("|"); return { s: p[1] === "1", m: p[2] === "1", gefragt: true }; }
+      if (v === "granted" || v === "denied") return { s: false, m: v === "granted", gefragt: !hatStat };
+      return { s: false, m: false, gefragt: false };
     }
-    function zeige() { if (box) { box.hidden = false; var b = box.querySelector("[data-cc-ok]"); if (b) b.focus(); } }
-    function schliesse() { if (box) box.hidden = true; }
-    var stand = lies();
-    if (stand === "granted") ladeGoogle(); else if (stand !== "denied") zeige();
-    if (box) {
-      box.querySelector("[data-cc-ok]").addEventListener("click", function () { merke("granted"); schliesse(); ladeGoogle(); });
-      box.querySelector("[data-cc-deny]").addEventListener("click", function () {
-        var vorher = lies(); merke("denied"); schliesse();
-        if (vorher === "granted") location.reload();
+    function loescheCookies(praefixe) {
+      var teile = location.hostname.split("."), domains = ["", location.hostname, "." + location.hostname];
+      if (teile.length > 1) domains.push("." + teile.slice(-2).join("."));
+      document.cookie.split(";").forEach(function (c) {
+        var n = c.split("=")[0].trim();
+        if (!praefixe.some(function (p) { return n.indexOf(p) === 0; })) return;
+        domains.forEach(function (d) { document.cookie = n + "=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/" + (d ? "; domain=" + d : ""); });
       });
     }
+    var herkunft = (function () {
+      var q = new URLSearchParams(location.search), src = (q.get("utm_source") || "").toLowerCase(), med = (q.get("utm_medium") || "").toLowerCase();
+      if (q.get("gclid") || q.get("gbraid") || q.get("wbraid") || (src === "google" && (med === "cpc" || med === "ppc"))) return "Google Ads";
+      return src || "";
+    })();
+
+    var statLaeuft = false, gLoaded = false, gaOn = false, adsOn = false, clLoaded = false;
+    function ladeGtag(s, m) {
+      window.dataLayer = window.dataLayer || [];
+      window.gtag = window.gtag || function () { dataLayer.push(arguments); };
+      var c = { ad_storage: m ? "granted" : "denied", ad_user_data: m ? "granted" : "denied", ad_personalization: "denied", analytics_storage: s ? "granted" : "denied" };
+      if (!gLoaded) {
+        gLoaded = true;
+        gtag("consent", "default", c); gtag("js", new Date());
+        var sc = document.createElement("script"); sc.async = true; sc.src = "https://www.googletagmanager.com/gtag/js?id=" + encodeURIComponent((s && cfg.ga) || cfg.id);
+        document.head.appendChild(sc);
+      } else gtag("consent", "update", c);
+      if (s && cfg.ga && !gaOn) { gaOn = true; gtag("config", cfg.ga, { allow_google_signals: false, allow_ad_personalization_signals: false }); }
+      if (m && cfg.id && !adsOn) {
+        adsOn = true; gtag("config", cfg.id);
+        // Conversion für Google Ads: Danke-Seite nach einer Bewertungsanfrage
+        var q = new URLSearchParams(location.search);
+        if (location.pathname.indexOf("/danke") === 0 && q.get("t") === "verkauf" && cfg.verkauf) gtag("event", "conversion", { send_to: cfg.id + "/" + cfg.verkauf, transaction_id: q.get("ref") || "" });
+      }
+    }
+    function ladeClarity() {
+      if (clLoaded || !cfg.clarity) return; clLoaded = true;
+      window.clarity = window.clarity || function () { (window.clarity.q = window.clarity.q || []).push(arguments); };
+      var sc = document.createElement("script"); sc.async = true; sc.src = "https://www.clarity.ms/tag/" + encodeURIComponent(cfg.clarity);
+      document.head.appendChild(sc);
+      clarity("consentv2", { ad_Storage: "denied", analytics_Storage: "granted" });
+      if (herkunft) clarity("set", "herkunft", herkunft);
+    }
+    function starte(st) {
+      if (!st.s) loescheCookies(["_ga", "_clck", "_clsk"]);
+      if (!st.m) loescheCookies(["_gcl"]);
+      if ((st.s && cfg.ga) || (st.m && cfg.id)) ladeGtag(st.s, st.m);
+      if (st.s) ladeClarity();
+      if (st.s) {
+        window.biTrack = function (name, daten) {
+          try {
+            if (cfg.ga && window.gtag) gtag("event", name, daten || {});
+            if (cfg.clarity && window.clarity) clarity("event", name);
+          } catch (e) {}
+        };
+        if (statLaeuft) return; statLaeuft = true;
+        // Abschluss auf den Danke-Seiten
+        var q = new URLSearchParams(location.search);
+        if (location.pathname === "/danke/" && q.get("t")) biTrack("generate_lead", { formular: q.get("q") === "rechner" ? "rechner" : q.get("t") });
+        if (location.pathname === "/danke/rueckruf/") biTrack("rueckruf_termin");
+      }
+    }
+
+    function zeige() {
+      if (!box) return;
+      var st = stand();
+      if (cbStat) cbStat.checked = st.s;
+      if (cbAds) cbAds.checked = st.m;
+      if (opts) opts.hidden = !st.gefragt;
+      setzeOkText();
+      box.hidden = false; if (okBtn) okBtn.focus();
+    }
+    function setzeOkText() { if (okBtn) okBtn.textContent = opts && !opts.hidden ? "Auswahl speichern" : "Alle akzeptieren"; }
+    function schliesse() { if (box) box.hidden = true; }
+    function entscheide(s, m) {
+      var vorher = stand();
+      merke("v2|" + (s ? 1 : 0) + "|" + (m ? 1 : 0)); schliesse();
+      // Widerruf: Seite neu laden, damit bereits geladene Dienste wirklich weg sind
+      if ((vorher.s && !s) || (vorher.m && !m)) { location.reload(); return; }
+      starte({ s: s, m: m });
+    }
+
+    var st0 = stand();
+    if (st0.gefragt) starte(st0); else { if (st0.m) starte(st0); zeige(); }
+    if (box) {
+      okBtn.addEventListener("click", function () {
+        if (opts && !opts.hidden) entscheide(cbStat ? cbStat.checked : false, cbAds ? cbAds.checked : false);
+        else entscheide(hatStat, hatAds);
+      });
+      box.querySelector("[data-cc-deny]").addEventListener("click", function () { entscheide(false, false); });
+      var mehr = box.querySelector("[data-cc-more]");
+      if (mehr) mehr.addEventListener("click", function () { if (opts) { opts.hidden = false; setzeOkText(); } });
+    }
     document.querySelectorAll("[data-cc-open]").forEach(function (b) { b.addEventListener("click", zeige); });
+  })();
+
+  // ---------- Ereignisse für die Statistik (nur mit Einwilligung, ohne Formularinhalte) ----------
+  (function () {
+    var gestartet = {};
+    function formName(f) { return f.id || (f.hasAttribute("data-contact-form") ? "kontakt" : "formular"); }
+    function start(e) {
+      var f = e.target.closest && e.target.closest("form"); if (!f) return;
+      var n = formName(f); if (gestartet[n]) return; gestartet[n] = true;
+      biTrack("formular_start", { formular: n });
+    }
+    document.addEventListener("focusin", start);
+    document.addEventListener("change", start);
+    document.addEventListener("submit", function (e) { biTrack("formular_absenden", { formular: formName(e.target) }); }, true);
+    document.addEventListener("click", function (e) {
+      var a = e.target.closest && e.target.closest("a,button"); if (!a || a.closest("[data-cc]")) return;
+      var href = a.getAttribute("href") || "", text = (a.textContent || "").replace(/\s+/g, " ").trim().slice(0, 60);
+      if (href.indexOf("tel:") === 0) biTrack("anruf_klick", { ort: location.pathname });
+      else if (href.indexOf("mailto:") === 0) biTrack("email_klick", { ort: location.pathname });
+      else if (/wa\.me|whatsapp/i.test(href)) biTrack("whatsapp_klick", { ort: location.pathname });
+      else if (/leitfaden.*\.pdf/i.test(href)) biTrack("leitfaden_download", { ort: location.pathname });
+      else if (a.classList.contains("btn") || a.classList.contains("lp-bar-btn")) biTrack("button_klick", { text: text, ziel: href || "-" });
+    });
   })();
 
   // ---------- Mehrstufige Formulare ----------
@@ -237,6 +339,7 @@
       if (bar) bar.style.width = ((i + 1) / steps.length * 100) + "%";
       steps[i].querySelectorAll("[data-back]").forEach(function (b) { b.hidden = i === 0; });
       hideErrors();
+      if (i > 0) biTrack("formular_schritt", { formular: form.id || "formular", schritt: i + 1, titel: steps[i].getAttribute("data-title") || "" });
     }
     function show(i, first) {
       if (!fancy || first) { paint(i); return; }
@@ -326,7 +429,7 @@
       if (back) { e.preventDefault(); if (cur > 0) show(cur - 1); return; }
       if (next) {
         var errs = validate(steps[cur]);
-        if (errs.length) { e.preventDefault(); showErrors(errs); return; }
+        if (errs.length) { e.preventDefault(); showErrors(errs); biTrack("formular_fehler", { formular: form.id || "formular", schritt: cur + 1 }); return; }
         if (next.type !== "submit") { e.preventDefault(); show(cur + 1); }
       }
     });
