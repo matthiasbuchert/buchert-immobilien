@@ -492,6 +492,35 @@ def opt(name, value, label, typ="radio", sub=""):
     return f'<label class="opt"><input type="{typ}" name="{name}" value="{esc(value)}"{req}><span>{label}{s}</span></label>'
 
 
+# ---------- Leitfaden-Pop-up (nur Startseite) ----------
+# Dateien: site/assets/leitfaden/ (PDF, 2 Vorschaubilder, leitfaden.css, leitfaden.js).
+# Kein Formular, keine Datenerfassung; das Skript merkt sich nur per sessionStorage, dass es geschlossen wurde.
+LEITFADEN_VERSION = "20261221-3"  # bei Änderung an leitfaden.css/.js erhöhen
+LEITFADEN_PDF = "/assets/leitfaden/Leitfaden_Moeblierte_Vermietung_Berlin.pdf"
+LEITFADEN_CSS = f'<link rel="stylesheet" href="/assets/leitfaden/leitfaden.css?v={LEITFADEN_VERSION}">'
+LEITFADEN_POPUP = f'''<div class="bi-lg-overlay" id="bi-lg" role="dialog" aria-modal="true" aria-labelledby="bi-lg-h" hidden>
+<div class="bi-lg-modal" id="bi-lg-modal">
+<button class="bi-lg-close" type="button" aria-label="Fenster schließen" data-bi-lg-close>
+<svg viewBox="0 0 16 16" fill="none" stroke="#000" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M2 2l12 12M14 2L2 14"/></svg>
+</button>
+<div class="bi-lg-main">
+<span class="bi-lg-tag">Achtung · Neue Regeln</span>
+<h2 class="bi-lg-title" id="bi-lg-h">Neue Regeln für Kurzzeitmiete und möbliertes Vermieten.</h2>
+<p class="bi-lg-lead"><strong>Unser Weihnachtsgeschenk an Sie:</strong> der kostenlose Leitfaden. Ohne E-Mail-Adresse. Einfach herunterladen.</p>
+<a class="bi-lg-btn" href="{LEITFADEN_PDF}" download data-bi-lg-close>Leitfaden herunterladen (PDF) &raquo;</a>
+<p class="bi-lg-fine">PDF, 3 Seiten · Stand 21.12.2026 · ersetzt keine Rechtsberatung</p>
+<button class="bi-lg-skip" type="button" data-bi-lg-close>Nein danke</button>
+</div>
+<div class="bi-lg-teaser" aria-hidden="true">
+<div class="bi-lg-page"><img data-src="/assets/leitfaden/teaser-seite1.jpg" width="827" height="1170" alt=""></div>
+<div class="bi-lg-page bi-lg-page2"><img data-src="/assets/leitfaden/teaser-seite2.jpg" width="827" height="1170" alt=""></div>
+</div>
+</div>
+</div>
+<script src="/assets/leitfaden/leitfaden.js?v={LEITFADEN_VERSION}" defer></script>
+'''
+
+
 # ---------- Startseite ----------
 def page_home():
     out = head("Buchert Immobilien – Der Mitte-Makler | Immobilienmakler Berlin-Mitte",
@@ -512,6 +541,7 @@ def page_home():
 <h1 id="h1">Der Mitte-Makler.</h1>
 <div class="rule" aria-hidden="true"></div>
 {choices()}
+<p class="choices-note"><a href="{LEITFADEN_PDF}" data-bi-leitfaden>Kostenloser Leitfaden: Möblierte Vermietung</a></p>
 </div>
 </div></div>
 </section>
@@ -519,6 +549,8 @@ def page_home():
     out += reviews_band()
     out += flow_section("/verkaufen/#bewertung")
     out += FOOTER
+    out = out.replace('</head>', LEITFADEN_CSS + '\n</head>', 1)
+    out = out.replace('</body>', LEITFADEN_POPUP + '</body>', 1)
     write("/", out)
 
 
