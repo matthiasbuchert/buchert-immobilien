@@ -21,6 +21,7 @@
     if (!el.hidden) return;
     bilder();
     lastFocus = document.activeElement; el.hidden = false; el.classList.add("is-open");
+    if (window.biTrack) window.biTrack("leitfaden_popup", { ort: location.pathname });
     root.style.scrollbarGutter = "stable"; root.style.overflow = "hidden";
     setTimeout(function () { var f = modal.querySelector(".bi-lg-btn"); if (f) f.focus(); }, 60);
   }
