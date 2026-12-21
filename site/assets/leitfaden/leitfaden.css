@@ -1,0 +1,54 @@
+/* Buchert Immobilien – Leitfaden-Pop-up (alle Klassen mit Präfix bi-lg-) */
+.bi-lg-overlay{position:fixed;inset:0;z-index:99999;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.62);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);font-family:Geist,system-ui,-apple-system,"Segoe UI",sans-serif;color:#000}
+.bi-lg-overlay.is-open{display:flex;animation:bi-lg-fade .35s cubic-bezier(.22,1,.36,1)}
+.bi-lg-overlay *{box-sizing:border-box}
+.bi-lg-modal{position:relative;display:grid;grid-template-columns:1.05fr .95fr;width:min(1060px,100%);max-height:calc(100vh - 32px);background:#fff;border-radius:28px;overflow:hidden;box-shadow:0 30px 90px rgba(0,0,0,.45);animation:bi-lg-rise .5s cubic-bezier(.22,1,.36,1)}
+.bi-lg-main{padding:34px 40px 28px;overflow:auto;max-height:calc(100vh - 32px)}
+.bi-lg-tag{display:inline-block;background:#FF7A2F;color:#000;font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;border-radius:999px;padding:7px 14px;margin-bottom:14px}
+.bi-lg-title{margin:0 0 10px;font-weight:300;font-size:clamp(28px,3vw,36px);line-height:1.04;letter-spacing:-.045em}
+.bi-lg-lead{margin:0 0 14px;font-size:14.5px;line-height:1.5;color:#333}
+.bi-lg-points{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:7px}
+.bi-lg-points li{display:flex;gap:11px;font-size:13.5px;line-height:1.35;color:#111}
+.bi-lg-points li:before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:#FF7A2F;margin-top:6px}
+.bi-lg-skip{display:block;margin:12px 0 0;border:0;background:none;font:inherit;font-size:13px;color:#595959;text-decoration:underline;cursor:pointer;padding:8px 0}
+.bi-lg-btn{display:inline-flex;align-items:center;justify-content:center;height:50px;border:0;border-radius:999px;background:#000;color:#fff;font:inherit;font-size:13.5px;font-weight:600;letter-spacing:.11em;text-transform:uppercase;padding:0 28px;cursor:pointer;text-decoration:none;transition:transform .2s cubic-bezier(.22,1,.36,1),background .2s}
+.bi-lg-btn:hover{background:#222;transform:translateY(-1px)}
+.bi-lg-btn[disabled]{opacity:.6;cursor:wait}
+.bi-lg-fine{margin:12px 0 0;font-size:11.5px;line-height:1.45;color:#595959}
+.bi-lg-close{position:absolute;right:14px;top:14px;z-index:5;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.92);color:#000;font-size:0;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.bi-lg-close svg{width:16px;height:16px}
+.bi-lg-teaser{position:relative;background:#0c0c0c;min-height:560px;overflow:hidden}
+.bi-lg-teaser:before{content:"";position:absolute;inset:0;background:radial-gradient(90% 60% at 80% 100%,#2b2b2b,transparent 70%)}
+.bi-lg-page{position:absolute;left:11%;right:-6%;top:44px;border-radius:12px;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.55);background:#fff;transform:rotate(2.4deg);transform-origin:top left}
+.bi-lg-page img{display:block;width:100%;height:auto}
+@keyframes bi-lg-fade{from{opacity:0}to{opacity:1}}
+@keyframes bi-lg-rise{from{opacity:0;transform:translateY(18px) scale(.985)}to{opacity:1;transform:none}}
+@media (max-width:860px){
+ .bi-lg-overlay{align-items:flex-end;padding:0}
+ .bi-lg-modal{grid-template-columns:1fr;border-radius:26px 26px 0 0;max-height:94vh;overflow:auto}
+ .bi-lg-main{padding:26px 22px 28px;max-height:none;overflow:visible;order:2}
+ .bi-lg-teaser{order:1;min-height:0;height:150px}
+ .bi-lg-page{left:7%;right:7%;top:20px;transform:rotate(0)}
+     .bi-lg-points li:nth-child(n+3){display:none}
+ .bi-lg-btn{width:100%}
+}
+@media (prefers-reduced-motion:reduce){.bi-lg-overlay.is-open,.bi-lg-modal{animation:none}.bi-lg-btn{transition:none}}
+
+.bi-lg-page{left:9%;right:auto;width:62%;top:48px;transform:rotate(-3deg);z-index:2}
+.bi-lg-page2{left:auto;right:5%;width:60%;top:120px;transform:rotate(4deg);z-index:1}
+.bi-lg-btn{width:100%}
+@media (max-width:860px){.bi-lg-page{left:6%;width:46%;top:18px;transform:rotate(-2deg)}.bi-lg-page2{right:6%;width:44%;top:30px;transform:rotate(2deg)}}
+
+/* Ergänzungen für buchert-immobilien.de */
+.bi-lg-overlay[hidden]{display:none!important}
+.bi-lg-close:focus-visible,.bi-lg-btn:focus-visible{outline:3px solid #FF7A2F;outline-offset:3px}
+.bi-lg-btn:hover{color:#fff}
+
+@media (max-width:480px){.bi-lg-btn{font-size:12.5px;letter-spacing:.07em;padding:0 16px;white-space:nowrap}}
+/* Kurze Fassung: Text mittig, Titel größer */
+.bi-lg-main{display:flex;flex-direction:column;justify-content:center;align-items:flex-start}
+.bi-lg-title{font-size:clamp(32px,3.6vw,46px);margin-bottom:18px}
+.bi-lg-lead{font-size:17px;line-height:1.5;margin-bottom:26px;color:#111}
+.bi-lg-lead strong{font-weight:600}
+.bi-lg-skip{align-self:flex-start}
+@media (max-width:860px){.bi-lg-title{font-size:32px}.bi-lg-lead{font-size:16px;margin-bottom:22px}}
