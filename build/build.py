@@ -14,7 +14,7 @@ GOOGLE_ADS_CONV_VERKAUF = "m8vVCIz9icgdEPW6zqFF"  # Conversion-Label für Bewert
 ADS_PATH = "/wohnung-bewerten-mitte/"
 # Statistik: erst eintragen, wenn die Konten stehen. Leer = aus. Laufen nur mit Einwilligung im Cookie-Hinweis.
 GA4_ID = "G-88NZJ95JMR"          # Google Analytics 4, Mess-ID, z. B. "G-ABC123XYZ"
-CLARITY_ID = ""      # Microsoft Clarity, Projekt-ID, z. B. "abcd1234ef"
+CLARITY_ID = "zwo60gb054"      # Microsoft Clarity, Projekt-ID, z. B. "abcd1234ef"
 TRACKING = bool(GOOGLE_ADS_ID or GA4_ID or CLARITY_ID)
 ASSET_VERSION = "20261221-1"  # bei jeder Design- oder Script-Änderung erhöhen
 
