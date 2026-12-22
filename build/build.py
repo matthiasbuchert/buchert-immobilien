@@ -1634,6 +1634,7 @@ Header always set X-Frame-Options "SAMEORIGIN"
 ExpiresActive On
 ExpiresByType text/css "access plus 1 month"
 ExpiresByType application/javascript "access plus 1 month"
+ExpiresByType text/javascript "access plus 1 month"
 ExpiresByType font/woff2 "access plus 1 year"
 ExpiresByType image/webp "access plus 6 months"
 ExpiresByType image/jpeg "access plus 6 months"
@@ -1642,7 +1643,7 @@ ExpiresByType image/svg+xml "access plus 6 months"
 ExpiresByType video/mp4 "access plus 6 months"
 </IfModule>
 <IfModule mod_deflate.c>
-AddOutputFilterByType DEFLATE text/html text/css application/javascript image/svg+xml text/plain application/xml
+AddOutputFilterByType DEFLATE text/html text/css application/javascript text/javascript image/svg+xml text/plain application/xml
 </IfModule>
 """)
 
