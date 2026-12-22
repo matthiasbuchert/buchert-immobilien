@@ -166,20 +166,22 @@ function kundenHtml(array $v, string $name): string {
     $tab = '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"';
     // Fließtext: „E-Mail“ und „24 Stunden“ nicht am Zeilenende trennen
     $satz = fn(string $s) => str_replace(['E-Mail', '24 Stunden'], ['<span style="white-space:nowrap">E-Mail</span>', '24&nbsp;Stunden'], $h($s));
+    // Abstände als eigene Zeile, weil Outlook Außenabstände an Tabellen nicht beachtet
+    $abstand = fn(int $px) => "<div style=\"height:{$px}px;line-height:{$px}px;font-size:1px\">&nbsp;</div>";
     $p = fn(string $s) => "<p style=\"margin:0 0 16px;{$schrift}font-size:17px;line-height:1.55;color:#000000\">" . $satz($s) . '</p>';
     $h2 = fn(string $s) => "<h2 style=\"margin:0 0 16px;{$schrift}font-size:20px;line-height:1.3;font-weight:600;color:#000000\">" . $h($s) . '</h2>';
 
     $inhalt = $p(mailAnrede($name));
     foreach ($v['absaetze'] as $a) { $inhalt .= $p($a); }
     if (!empty($v['termin'])) {
-        $inhalt .= "$tab style=\"margin:8px 0 24px\"><tr><td bgcolor=\"#FF7A2F\" style=\"background:#FF7A2F;border-radius:20px;padding:22px 24px;{$schrift}color:#000000\">"
-            . '<span style="display:block;font-size:24px;line-height:1.25;font-weight:600">' . $h($v['termin'][0]) . '</span>'
-            . '<span style="display:block;font-size:17px;line-height:1.5;padding-top:4px">' . $h($v['termin'][1]) . '</span></td></tr></table>';
+        $inhalt .= $abstand(8) . "$tab><tr><td bgcolor=\"#FF7A2F\" style=\"background:#FF7A2F;border-radius:20px;padding:22px 24px;{$schrift}color:#000000\">"
+            . '<div style="font-size:24px;line-height:1.25;font-weight:600">' . $h($v['termin'][0]) . '</div>'
+            . '<div style="font-size:17px;line-height:1.5;padding-top:4px">' . $h($v['termin'][1]) . '</div></td></tr></table>' . $abstand(24);
     }
     if (!empty($v['nachsatz'])) { $inhalt .= $p($v['nachsatz']); }
 
     if ($v['schritte']) {
-        $inhalt .= '<div style="height:16px;line-height:16px;font-size:0">&nbsp;</div>' . $h2('So geht es weiter') . "$tab>";
+        $inhalt .= $abstand(16) . $h2('So geht es weiter') . "$tab>";
         foreach ($v['schritte'] as $i => $s) {
             $inhalt .= '<tr><td width="46" valign="top" style="padding:0 0 16px">'
                 . '<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td width="32" height="32" align="center" valign="middle" bgcolor="#FF7A2F" style="width:32px;height:32px;background:#FF7A2F;border-radius:16px;' . $schrift . 'font-size:15px;line-height:32px;font-weight:600;color:#000000">' . ($i + 1) . '</td></tr></table>'
@@ -197,12 +199,12 @@ function kundenHtml(array $v, string $name): string {
             $zeilen .= "<tr><td width=\"38%\" valign=\"top\" style=\"{$linie}padding:10px 12px 10px 0;{$schrift}font-size:15px;line-height:1.45;color:#595959\">" . $h($k)
                 . "</td><td valign=\"top\" style=\"{$linie}padding:10px 0;{$schrift}font-size:15px;line-height:1.45;font-weight:600;color:#000000;word-break:break-word\">" . $h($w) . '</td></tr>';
         }
-        $inhalt .= "$tab style=\"margin:12px 0 0\"><tr><td bgcolor=\"#F6F5F2\" style=\"background:#F6F5F2;border-radius:20px;padding:22px 24px 14px\">" . $h2('Ihre Angaben') . "$tab>$zeilen</table></td></tr></table>"
+        $inhalt .= $abstand(12) . "$tab><tr><td bgcolor=\"#F6F5F2\" style=\"background:#F6F5F2;border-radius:20px;padding:22px 24px 14px\">" . $h2('Ihre Angaben') . "$tab>$zeilen</table></td></tr></table>"
             . "<p style=\"margin:12px 0 0;{$schrift}font-size:14px;line-height:1.5;color:#595959\">Stimmt etwas nicht? Antworten Sie einfach auf diese E-Mail.</p>";
     }
 
     $telKnopf = str_starts_with($v['knopf'][1], 'tel:');
-    $knopf = '<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:28px 0 0"><tr><td bgcolor="#000000" style="background:#000000;border-radius:999px">'
+    $knopf = $abstand(28) . '<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td bgcolor="#000000" style="mso-padding-alt:15px 28px;background:#000000;border-radius:999px">'
         . '<a href="' . $h($v['knopf'][1]) . "\" style=\"display:inline-block;padding:15px 28px;{$schrift}font-size:16px;line-height:1.2;font-weight:600;color:#FFFFFF;text-decoration:none;border-radius:999px\">" . $h($v['knopf'][0]) . '</a></td></tr></table>';
     if (!$telKnopf) {
         $knopf .= "<p style=\"margin:14px 0 0;{$schrift}font-size:15px;line-height:1.5;color:#595959\">Oder rufen Sie mich direkt an: <a href=\"tel:" . MAIL_TELEFON_LINK . '" style="color:#000000;font-weight:600;text-decoration:none;white-space:nowrap">' . MAIL_TELEFON . '</a></p>';
@@ -210,21 +212,21 @@ function kundenHtml(array $v, string $name): string {
 
     $link = fn(string $ziel, string $text) => '<a href="' . MAIL_SEITE . $ziel . '" style="color:#595959;text-decoration:underline">' . $text . '</a>';
     return '<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><meta name="format-detection" content="telephone=no"><title>' . $h($v['betreff']) . '</title>'
-        . '<style>@media (max-width:520px){.bi-rand{padding:20px 12px 32px!important}.bi-karte{padding:28px 22px!important}.bi-titel{font-size:28px!important}}</style></head>'
+        . '<!--[if mso]><style>table,td,p,h1,h2,div,a,span{font-family:Arial,sans-serif!important}</style><![endif]--><style>@media (max-width:520px){.bi-rand{padding:20px 12px 32px!important}.bi-karte{padding:28px 22px!important}.bi-titel{font-size:28px!important}}</style></head>'
         . '<body style="margin:0;padding:0;background:#ECEAE5;-webkit-text-size-adjust:100%">'
-        . '<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:#ECEAE5;font-size:1px;line-height:1px">' . $h($v['vorschau']) . str_repeat('&nbsp;&zwnj;', 60) . '</div>'
+        . '<div style="display:none;mso-hide:all;max-height:0;overflow:hidden;opacity:0;color:#ECEAE5;font-size:1px;line-height:1px">' . $h($v['vorschau']) . str_repeat('&nbsp;&zwnj;', 60) . '</div>'
         . "$tab bgcolor=\"#ECEAE5\" style=\"background:#ECEAE5\"><tr><td class=\"bi-rand\" align=\"center\" style=\"padding:36px 16px 44px\">"
         . '<!--[if mso]><table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->'
         . "$tab style=\"max-width:600px;margin:0 auto\">"
         // Schriftzug
-        . '<tr><td align="left" style="padding:0 8px 22px"><a href="' . MAIL_SEITE . "\" style=\"{$schrift}text-decoration:none;color:#000000\"><span style=\"display:block;font-size:24px;line-height:1.15;font-weight:600\">Buchert Immobilien</span><span style=\"display:block;padding-top:4px;font-size:11px;line-height:1.3;font-weight:500;letter-spacing:2.4px;text-transform:uppercase\">Der Mitte-Makler</span></a></td></tr>"
+        . '<tr><td align="left" style="padding:0 8px 22px"><div style="font-size:24px;line-height:1.15"><a href="' . MAIL_SEITE . "\" style=\"{$schrift}font-weight:600;text-decoration:none;color:#000000\">Buchert Immobilien</a></div><div style=\"padding-top:4px;{$schrift}font-size:11px;line-height:1.3;font-weight:500;letter-spacing:2.4px;text-transform:uppercase;color:#000000\">Der Mitte-Makler</div></td></tr>"
         // Karte
         . '<tr><td class="bi-karte" align="left" bgcolor="#FFFFFF" style="background:#FFFFFF;border-radius:28px;padding:40px">'
         . "<p style=\"margin:0 0 12px;{$schrift}font-size:14px;line-height:1.4;font-weight:600;color:#595959\"><span style=\"color:#FF7A2F\">&#9679;</span>&nbsp; " . $h($v['kopf']) . '</p>'
         . "<h1 class=\"bi-titel\" style=\"margin:0 0 24px;{$schrift}font-size:34px;line-height:1.15;font-weight:600;letter-spacing:-0.5px;color:#000000\">" . $h($v['titel']) . '</h1>'
         . $inhalt . $knopf
         // Unterschrift
-        . "$tab style=\"margin:32px 0 0\"><tr><td colspan=\"2\" style=\"border-top:1px solid #D5D2CB;padding:28px 0 0;font-size:0;line-height:0\">&nbsp;</td></tr><tr>"
+        . $abstand(32) . "$tab><tr><td colspan=\"2\" style=\"border-top:1px solid #D5D2CB;padding:28px 0 0;font-size:0;line-height:0\">&nbsp;</td></tr><tr>"
         . '<td width="106" valign="middle"><img src="cid:portrait" width="88" height="88" alt="Matthias Buchert" style="display:block;width:88px;height:88px;border-radius:44px;border:0"></td>'
         . "<td valign=\"middle\" style=\"{$schrift}font-size:15px;line-height:1.5;color:#595959\">Herzliche Grüße<br><strong style=\"font-size:18px;font-weight:600;color:#000000\">Matthias Buchert</strong><br>Ihr Makler in Berlin-Mitte</td></tr></table>"
         . '</td></tr>'
