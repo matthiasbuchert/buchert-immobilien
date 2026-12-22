@@ -7,6 +7,7 @@
  */
 declare(strict_types=1);
 date_default_timezone_set('Europe/Berlin');
+require __DIR__ . '/kundenmail.php'; // Vorlagen der E-Mails an Kunden
 
 // ---------- Einstellungen ----------
 const EMPFAENGER = 'matthias.buchert@evernest.com';          // Hier landen alle Anfragen
@@ -25,7 +26,7 @@ function field(string $k, int $max = 300): string {
     return mb_substr($v, 0, $max);
 }
 function enc(string $s): string { return '=?UTF-8?B?' . base64_encode($s) . '?='; }
-function sende(string $an, string $betreff, string $text, string $replyTo = '', string $html = ''): bool {
+function sende(string $an, string $betreff, string $text, string $replyTo = '', string $html = '', array $bilder = []): bool {
     $headers = [
         'From: ' . enc(ABSENDER_NAME) . ' <' . ABSENDER . '>',
         'MIME-Version: 1.0',
@@ -35,9 +36,21 @@ function sende(string $an, string $betreff, string $text, string $replyTo = '', 
         $headers[] = 'Content-Transfer-Encoding: 8bit';
     } else {
         $grenze = 'bi-' . bin2hex(random_bytes(12));
-        $headers[] = 'Content-Type: multipart/alternative; boundary="' . $grenze . '"';
+        $alternativ = 'multipart/alternative; boundary="' . $grenze . '"';
         $teil = fn(string $art, string $inhalt) => "--$grenze\r\nContent-Type: $art; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n" . chunk_split(base64_encode($inhalt));
         $text = $teil('text/plain', $text) . $teil('text/html', $html) . "--$grenze--\r\n";
+        // Bilder direkt mitsenden (cid:name), damit sie auch ohne Nachladen erscheinen
+        $bilder = array_filter($bilder, 'is_readable');
+        if ($bilder) {
+            $aussen = 'bi-' . bin2hex(random_bytes(12));
+            $text = "--$aussen\r\nContent-Type: $alternativ\r\n\r\n$text";
+            foreach ($bilder as $cid => $datei) {
+                $text .= "--$aussen\r\nContent-Type: image/jpeg; name=\"$cid.jpg\"\r\nContent-Transfer-Encoding: base64\r\nContent-ID: <$cid>\r\nContent-Disposition: inline; filename=\"$cid.jpg\"\r\n\r\n" . chunk_split(base64_encode((string)file_get_contents($datei)));
+            }
+            $text .= "--$aussen--\r\n";
+            $alternativ = 'multipart/related; type="multipart/alternative"; boundary="' . $aussen . '"';
+        }
+        $headers[] = 'Content-Type: ' . $alternativ;
     }
     if ($replyTo !== '') { $headers[] = 'Reply-To: ' . $replyTo; }
     return mail($an, enc($betreff), $text, implode("\r\n", $headers), '-f' . ABSENDER);
@@ -85,8 +98,13 @@ if ($typ === 'rueckruf') {
     } else { back('/fehler/'); }
     $tage = ['', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
     $datumText = $tage[(int)$d->format('N')] . ', ' . $d->format('d.m.Y');
-    $text = "Rückrufwunsch zur Anfrage $ref\n\nTermin: $datumText, $wann\n";
-    sende(EMPFAENGER, "Rückrufwunsch $ref: $datumText, $wann", $text);
+    $name = field('name', 120);
+    $email = field('email', 200);
+    if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) { back('/fehler/'); }
+    $text = "Rückrufwunsch zur Anfrage $ref\n\nTermin: $datumText, $wann\n"
+        . ($name !== '' ? "Name: $name\n" : '') . ($email !== '' ? "E-Mail: $email\n" : '');
+    if (!sende(EMPFAENGER, "Rückrufwunsch $ref: $datumText, $wann", $text, $email)) { back('/fehler/'); }
+    if ($email !== '') { sendeKunde($email, $name, kundenVorlage('rueckruf', ['ref' => $ref, 'datum' => $datumText, 'wann' => $wann])); }
     back('/danke/rueckruf/');
 }
 
@@ -130,8 +148,6 @@ if ($typ === 'verkauf') {
         . "\nEnergieeffizienzklasse: " . $w('energie')
         . "\nBesonderheiten: " . $w('besonderheiten') . "\nVerkaufszeitpunkt: " . $w('zeitpunkt') . $miete . "\n\n"
         . "KONTAKT\nName: $name\nE-Mail: $email\nTelefon: $tel\n" . ($kontaktAdr !== '' ? "Kontaktadresse: $kontaktAdr\n" : '') . "Einwilligung zur Kontaktaufnahme: ja\n";
-    $kundeBetreff = 'Ihre Bewertungsanfrage bei Buchert Immobilien';
-    $kundeText = "Guten Tag $name,\n\nvielen Dank für Ihre Bewertungsanfrage für die Wohnung $adresse. Ich melde mich persönlich bei Ihnen, um offene Details zu klären. Ihre Bewertung erhalten Sie innerhalb von 24 Stunden.\n\n";
 } elseif ($typ === 'rechner') {
     $adresse = field('adresse', 200);
     if (mb_strlen($adresse) < 6) { back('/fehler/'); }
@@ -152,8 +168,6 @@ if ($typ === 'verkauf') {
         . "\nRestschuld: " . $w('r_schuld') . " €, Zins " . $w('r_zins') . " %, Rate " . $w('r_rate') . " €\n\n"
         . "ERGEBNIS IM RECHNER\n" . $w('ergebnis') . "\n\n"
         . "KONTAKT\nName: $name\nE-Mail: $email\nTelefon: $tel\nKontaktadresse: $kontaktAdr\nEinwilligung zur Kontaktaufnahme: ja\n";
-    $kundeBetreff = 'Ihre Anfrage: Verkaufen oder vermieten';
-    $kundeText = "Guten Tag $name,\n\nvielen Dank für Ihre Anfrage zur Wohnung $adresse. Ich prüfe Ihr Ergebnis persönlich und sende es Ihnen innerhalb von 24 Stunden per E-Mail.\n\n";
     // Entwurf mit den berechneten Werten: geht nur an Matthias Buchert, er gibt ihn frei und sendet ihn selbst
     $freigabeBetreff = 'Ihr Ergebnis: Verkaufen oder vermieten';
     $freigabeText = "Guten Tag $name,\n\nvielen Dank für Ihre Anfrage zur Wohnung $adresse. Ich habe Ihr Ergebnis aus dem Rechner geprüft.\n\n"
@@ -172,8 +186,6 @@ if ($typ === 'verkauf') {
     $text = "Neue Kontaktanfrage über buchert-immobilien.de\nReferenz: $ref\nEingang: $zeitpunkt\n\n"
         . "THEMA\n$thema\n\nNACHRICHT\n" . ($nachricht !== '' ? $nachricht : '(keine Nachricht)') . "\n\n"
         . "KONTAKT\nName: $name\nE-Mail: $email\nTelefon: $tel\nEinwilligung zur Kontaktaufnahme: ja\n";
-    $kundeBetreff = 'Ihre Nachricht an Buchert Immobilien';
-    $kundeText = "Guten Tag $name,\n\nvielen Dank für Ihre Nachricht zum Thema „{$thema}“. Wir melden uns persönlich bei Ihnen.\n\n";
 } else {
     $bezirke = field('bezirke', 200);
     if (field('budget', 30) === '' || $bezirke === '') { back('/fehler/'); }
@@ -182,8 +194,6 @@ if ($typ === 'verkauf') {
         . "SUCHE\nBezirke: $bezirke\nZimmer ab: " . field('zimmer', 20) . "\nWohnfläche ab: " . field('flaeche', 20) . " m²\nWünsche: " . field('wuensche')
         . "\nKaufpreis bis: " . field('budget', 30) . " €\nFinanzierung: " . field('finanzierung') . "\nNutzung: " . field('nutzung') . "\nUmzug: " . field('umzug') . "\n\n"
         . "KONTAKT\nName: $name\nE-Mail: $email\nTelefon: $tel\nEinwilligung zur Kontaktaufnahme: ja\n";
-    $kundeBetreff = 'Ihr Suchprofil bei Buchert Immobilien';
-    $kundeText = "Guten Tag $name,\n\nvielen Dank, Ihr Suchprofil ist angelegt. Passende Wohnungen senden wir Ihnen per E-Mail. Für Rückfragen melden wir uns telefonisch.\n\n";
 }
 
 // Herkunft der Anfrage (Kampagnen-Kennzeichnung aus der Werbe-URL, Einstiegsseite)
@@ -207,8 +217,9 @@ if ($freigabeText !== '') {
 if (!sende(EMPFAENGER, $betreff, $text, $email, $html)) { back('/fehler/'); }
 
 // Automatische E-Mail an den Kunden: nur Eingangsbestätigung, niemals berechnete Werte
-$kundeText .= $gruss;
-sende($email, $kundeBetreff, $kundeText, EMPFAENGER);
+$angaben = ['ref' => $ref, 'bezirke' => field('bezirke', 200), 'anliegen' => $anliegen ?? ''];
+foreach (['adresse', 'flaeche', 'zimmer', 'etage', 'baujahr', 'zustand', 'nutzung', 'zeitpunkt', 'budget', 'finanzierung', 'umzug', 'thema'] as $k) { $angaben[$k] = field($k, 200); }
+sendeKunde($email, $name, kundenVorlage(field('typ', 20), $angaben));
 
 $ziel = ['t' => $typ, 'ref' => $ref];
 if (field('typ', 20) === 'rechner') { $ziel['q'] = 'rechner'; }

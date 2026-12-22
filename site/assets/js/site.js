@@ -505,6 +505,13 @@
     calc();
   });
 
+  // ---------- Name und E-Mail für die Rückruf-Bestätigung merken (nur in diesem Tab, bis zum Schließen) ----------
+  document.addEventListener("submit", function (e) {
+    var fm = e.target;
+    if (e.defaultPrevented || !fm.matches('form[action="/anfrage.php"]:not([data-callback])')) return;
+    try { sessionStorage.setItem("bi-kontakt", JSON.stringify({ name: fm.elements.name.value, email: fm.elements.email.value })); } catch (x) {}
+  });
+
   // ---------- Danke-Seite und Rückruf ----------
   var params = new URLSearchParams(location.search);
   var t = params.get("t");
@@ -547,6 +554,11 @@
   if (cb) {
     var ref = cb.querySelector('input[name="ref"]');
     if (ref) ref.value = (params.get("ref") || "").replace(/[^A-Za-z0-9]/g, "").slice(0, 16);
+    var mailBox = cb.querySelector("[data-callback-mail]"), mail = cb.querySelector('input[name="email"]');
+    try {
+      var kontakt = JSON.parse(sessionStorage.getItem("bi-kontakt") || "null");
+      if (kontakt && kontakt.email) { mail.value = kontakt.email; cb.querySelector('input[name="name"]').value = kontakt.name || ""; mailBox.hidden = true; }
+    } catch (x) {}
     var date = cb.querySelector('input[name="datum"]');
     var d = new Date(); d.setDate(d.getDate() + 1);
     var min = d.toISOString().slice(0, 10);
@@ -572,6 +584,7 @@
         if (!tm) errs.push("Bitte wählen Sie eine Uhrzeit.");
         else if (tm < "08:00" || tm > "20:00") errs.push("Bitte wählen Sie eine Uhrzeit zwischen 8 und 20 Uhr.");
       } else if (!period.querySelector("input:checked")) errs.push("Bitte wählen Sie Vormittag oder Nachmittag.");
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail.value.trim())) { errs.push("Bitte prüfen Sie Ihre E-Mail-Adresse."); mailBox.hidden = false; }
       var box = cb.querySelector("[data-errors]");
       if (errs.length) {
         e.preventDefault();

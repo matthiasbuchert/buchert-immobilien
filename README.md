@@ -13,6 +13,7 @@ Statische Website von Buchert Immobilien – Der Mitte-Makler. Stand: 18.12.2026
 | `site/assets/js/site.js` | Allgemeines JavaScript (Formulare, Animationen, Laufband, Ablauf) |
 | `site/assets/js/rechner.js` | Rechner „Verkaufen oder vermieten?“ inkl. Mietspiegel 2026 |
 | `site/anfrage.php` | Formular-Versand per Mail (Empfänger: matthias.buchert@evernest.com) |
+| `site/kundenmail.php` | Texte und Gestaltung der automatischen Bestätigungs-E-Mails an Kunden |
 | `data/mietspiegel2026.json` | Berliner Mietspiegel 2026, aus der offiziellen Tabelle übernommen |
 | `tools/smartphone-varianten.py` | Die drei Smartphone-Entwürfe A/B/C (B ist live) |
 
