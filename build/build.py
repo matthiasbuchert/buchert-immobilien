@@ -16,7 +16,7 @@ ADS_PATH = "/wohnung-bewerten-mitte/"
 GA4_ID = "G-88NZJ95JMR"          # Google Analytics 4, Mess-ID, z. B. "G-ABC123XYZ"
 CLARITY_ID = "zwo60gb054"      # Microsoft Clarity, Projekt-ID, z. B. "abcd1234ef"
 TRACKING = bool(GOOGLE_ADS_ID or GA4_ID or CLARITY_ID)
-ASSET_VERSION = "20261222-7"  # bei jeder Design- oder Script-Änderung erhöhen
+ASSET_VERSION = "20261222-8"  # bei jeder Design- oder Script-Änderung erhöhen
 
 ORG = {
     "@type": ["RealEstateAgent", "LocalBusiness"],
@@ -1125,17 +1125,25 @@ def page_district(key):
 
 
 # ---------- Danke ----------
+def done_card(title, text, steps=()):
+    """Abschluss nach dem Absenden: animiertes Häkchen, Überschrift, nächste Schritte."""
+    dots = "".join(f'<i style="--a:{a}deg"></i>' for a in range(0, 360, 36))
+    li = "".join(f'<li{" class=\"is-done\"" if i == 0 else ""}><span aria-hidden="true">{"✓" if i == 0 else i + 1}</span>{t}</li>' for i, t in enumerate(steps))
+    return f'''<div class="done">
+<div class="done-mark" aria-hidden="true">{dots}<svg viewBox="0 0 96 96"><circle class="done-ring" cx="48" cy="48" r="44"/><circle class="done-fill" cx="48" cy="48" r="44"/><path class="done-tick" d="M29 49.5 42.5 63 68 35.5"/></svg></div>
+<h1>{title}</h1>
+{text}
+{f'<ol class="done-steps">{li}</ol>' if steps else ""}
+<p class="done-home"><a href="/">Zur Startseite</a></p>
+</div>'''
+
+
 def page_thanks():
     out = head("Vielen Dank | Buchert Immobilien", "Ihre Anfrage ist eingegangen.", "/danke/", robots="noindex,follow")
     out += header()
     out += f'''<section class="band">
 <div class="wrap section formwrap" style="padding-bottom:88px">
-<div class="stack" style="gap:20px">
-<p class="eyebrow" data-thanks-eyebrow>Anfrage eingegangen</p>
-<h1 style="font-size:clamp(40px,5vw,52px)">Danke. Wir melden uns persönlich.</h1>
-<p data-thanks-text>Eine Bestätigung erhalten Sie per E-Mail.</p>
-<p><a href="/">Zur Startseite</a></p>
-</div>
+{done_card("Geschafft!<br>Ihre Anfrage ist eingegangen.", '<p data-thanks-text>Eine Bestätigung erhalten Sie per E-Mail.</p>', ("Anfrage eingegangen", "Wir sehen uns Ihre Angaben persönlich an", "Wir melden uns bei Ihnen"))}
 <form data-clarity-mask="True" class="panel" id="rueckruf-form" method="post" action="/anfrage.php" data-callback novalidate>
 <input type="hidden" name="typ" value="rueckruf">
 <input type="hidden" name="ref" value="">
@@ -1175,11 +1183,8 @@ def page_thanks():
 def page_thanks_callback():
     out = head("Rückruftermin bestätigt | Buchert Immobilien", "Ihr Rückruftermin ist eingetragen.", "/danke/rueckruf/", robots="noindex,follow")
     out += header()
-    out += '''<section class="band"><div class="wrap section stack" style="padding-bottom:88px;gap:20px">
-<p class="eyebrow">Rückruftermin</p>
-<h1 style="font-size:clamp(40px,5vw,52px)">Ihr Rückruftermin ist eingetragen.</h1>
-<p>Wir rufen Sie zur gewählten Zeit an. Die Bestätigung erhalten Sie per E-Mail.</p>
-<p><a href="/">Zur Startseite</a></p>
+    out += f'''<section class="band"><div class="wrap section" style="padding-bottom:88px">
+{done_card("Alles erledigt!<br>Ihr Rückruftermin ist eingetragen.", "<p>Wir rufen Sie zur gewählten Zeit an. Die Bestätigung erhalten Sie per E-Mail.</p>")}
 </div></section>
 '''
     out += FOOTER
