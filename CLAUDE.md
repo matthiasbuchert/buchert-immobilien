@@ -7,5 +7,6 @@
 - Sprache auf der Website: Deutsch, Sie-Form. Bewertungen nur mit Initialen, ohne Anzahl, nur der Durchschnitt 5,0.
 - Evernest-Vorgaben: Akquise-Werbung nur für den Bezirk Mitte.
 - Rechtliches: Einwilligungstext mit Hinweis auf Evernest-CRM nicht ohne Rücksprache ändern; Rechner-Ergebnisse „ohne Gewähr“.
+- Freigabe-Regel (gilt für alle Landingpages, Rechner und Formulare): Kunden erhalten nie automatisch eine E-Mail mit berechneten Werten, nur eine Eingangsbestätigung. Ergebnisse gehen als Entwurf an Matthias, er gibt sie frei und sendet sie selbst (`freigabeText` in `site/anfrage.php`). Seitentexte versprechen kein Ergebnis „sofort per E-Mail“.
 - Nach dem Hochladen immer den Cloudflare-Zwischenspeicher leeren.
 - Zugangsdaten (SFTP, Cloudflare, Google) nie in Dateien oder Chats schreiben; nur als Secrets im Repository.

@@ -2,6 +2,7 @@
 /**
  * Buchert Immobilien – Formularversand
  * Nimmt Bewertungs-, Suchprofil- und Rückrufanfragen entgegen, prüft sie und sendet sie per E-Mail.
+ * Regel: Berechnete Ergebnisse gehen nie automatisch an Kunden, sondern nur als Entwurf zur Freigabe an EMPFAENGER.
  * Es werden keine Daten auf dem Server gespeichert.
  */
 declare(strict_types=1);
@@ -24,15 +25,37 @@ function field(string $k, int $max = 300): string {
     return mb_substr($v, 0, $max);
 }
 function enc(string $s): string { return '=?UTF-8?B?' . base64_encode($s) . '?='; }
-function sende(string $an, string $betreff, string $text, string $replyTo = ''): bool {
+function sende(string $an, string $betreff, string $text, string $replyTo = '', string $html = ''): bool {
     $headers = [
         'From: ' . enc(ABSENDER_NAME) . ' <' . ABSENDER . '>',
         'MIME-Version: 1.0',
-        'Content-Type: text/plain; charset=UTF-8',
-        'Content-Transfer-Encoding: 8bit',
     ];
+    if ($html === '') {
+        $headers[] = 'Content-Type: text/plain; charset=UTF-8';
+        $headers[] = 'Content-Transfer-Encoding: 8bit';
+    } else {
+        $grenze = 'bi-' . bin2hex(random_bytes(12));
+        $headers[] = 'Content-Type: multipart/alternative; boundary="' . $grenze . '"';
+        $teil = fn(string $art, string $inhalt) => "--$grenze\r\nContent-Type: $art; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n" . chunk_split(base64_encode($inhalt));
+        $text = $teil('text/plain', $text) . $teil('text/html', $html) . "--$grenze--\r\n";
+    }
     if ($replyTo !== '') { $headers[] = 'Reply-To: ' . $replyTo; }
     return mail($an, enc($betreff), $text, implode("\r\n", $headers), '-f' . ABSENDER);
+}
+/** E-Mail an Matthias Buchert mit Knopf, der die fertige Antwort an den Kunden zum Prüfen und Senden öffnet */
+function freigabeHtml(string $an, string $betreff, string $entwurf, string $anfrage): string {
+    $h = fn(string $s) => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
+    $link = 'mailto:' . str_replace('%40', '@', rawurlencode($an)) . '?subject=' . rawurlencode($betreff)
+        . '&body=' . rawurlencode(str_replace("\n", "\r\n", $entwurf));
+    return '<!doctype html><html lang="de"><body style="margin:0;padding:24px;background:#ECEAE5;font-family:Arial,sans-serif;font-size:16px;line-height:1.5;color:#000">'
+        . '<div style="max-width:640px;margin:0 auto;background:#fff;border-radius:20px;padding:28px">'
+        . '<h1 style="margin:0 0 12px;font-size:24px;line-height:1.25">Bitte Ergebnis freigeben</h1>'
+        . '<p style="margin:0 0 20px">Der Kunde hat bisher nur eine Eingangsbestätigung ohne Zahlen erhalten. Mit dem Knopf öffnet sich die fertige E-Mail an den Kunden. Sie können sie prüfen, ändern und dann senden.</p>'
+        . '<p style="margin:0 0 24px"><a href="' . $h($link) . '" style="display:inline-block;background:#FF7A2F;color:#000;text-decoration:none;font-weight:bold;padding:14px 24px;border-radius:999px">Prüfen und an Kunden senden</a></p>'
+        . '<p style="margin:0 0 8px;font-size:14px;color:#555">Falls sich nichts öffnet: Text kopieren und an ' . $h($an) . ' senden.</p>'
+        . '<div style="background:#ECEAE5;border-radius:14px;padding:18px;margin:0 0 28px"><strong>Betreff: ' . $h($betreff) . '</strong><br><br>' . nl2br($h($entwurf)) . '</div>'
+        . '<h2 style="margin:0 0 12px;font-size:18px">Anfrage des Kunden</h2><div>' . nl2br($h($anfrage)) . '</div>'
+        . '</div></body></html>';
 }
 
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') { back('/'); }
@@ -79,6 +102,7 @@ if ($einw !== 'ja') { back('/fehler/'); }
 
 $ref = strtoupper(substr(bin2hex(random_bytes(4)), 0, 6));
 $zeitpunkt = date('d.m.Y H:i');
+$freigabeBetreff = $freigabeText = ''; // nur gefüllt, wenn ein berechnetes Ergebnis freizugeben ist
 
 if ($typ === 'verkauf') {
     $adresse = field('adresse', 200);
@@ -118,26 +142,28 @@ if ($typ === 'verkauf') {
         if (mb_strlen($kontaktAdr) < 6) { back('/fehler/'); }
     }
     $w = fn(string $k) => field($k) !== '' ? field($k) : '–';
+    $msErgebnis = field('ms_ergebnis', 600);
     $betreff = "Neue Rechner-Anfrage $ref: $adresse ($anliegen)";
     $text = "Neue Bewertungsanfrage über den Rechner „Verkaufen oder vermieten“ auf buchert-immobilien.de\nReferenz: $ref\nEingang: $zeitpunkt\n\n"
         . "ANLIEGEN\n$anliegen\n\n"
         . "WOHNUNG\nAdresse: $adresse\nMarktwert laut Kunde: " . $w('r_wert') . " € (" . $w('wertquelle') . ")\nErzielbare Kaltmiete: " . $w('r_miete') . " € / Monat\nNicht umlagefähige Kosten: " . $w('r_kosten') . " € / Monat"
-        . "\nMiete: " . $w('mietmodus') . ($w('ms_ergebnis') !== '–' ? "\nMietspiegel: " . $w('ms_ergebnis') : '')
+        . "\nMiete: " . $w('mietmodus') . ($msErgebnis !== '' ? "\nMietspiegel: $msErgebnis" : '')
         . "\nNutzung: " . $w('nutzung') . "\nGekauft: " . $w('r_kaufjahr') . " für " . $w('r_kaufpreis') . " €"
         . "\nRestschuld: " . $w('r_schuld') . " €, Zins " . $w('r_zins') . " %, Rate " . $w('r_rate') . " €\n\n"
         . "ERGEBNIS IM RECHNER\n" . $w('ergebnis') . "\n\n"
         . "KONTAKT\nName: $name\nE-Mail: $email\nTelefon: $tel\nKontaktadresse: $kontaktAdr\nEinwilligung zur Kontaktaufnahme: ja\n";
-    $kundeBetreff = 'Ihre Bewertungsanfrage bei Buchert Immobilien';
-    $ergebnisKunde = "IHR ERGEBNIS: VERKAUFEN ODER VERMIETEN\n" . $w('ergebnis') . "\n"
-        . ($w('ms_ergebnis') !== '–' ? "\nZULÄSSIGE MIETE NACH MIETSPIEGEL 2026\n" . $w('ms_ergebnis') . "\n" : '')
+    $kundeBetreff = 'Ihre Anfrage: Verkaufen oder vermieten';
+    $kundeText = "Guten Tag $name,\n\nvielen Dank für Ihre Anfrage zur Wohnung $adresse. Ich prüfe Ihr Ergebnis persönlich und sende es Ihnen innerhalb von 24 Stunden per E-Mail.\n\n";
+    // Entwurf mit den berechneten Werten: geht nur an Matthias Buchert, er gibt ihn frei und sendet ihn selbst
+    $freigabeBetreff = 'Ihr Ergebnis: Verkaufen oder vermieten';
+    $freigabeText = "Guten Tag $name,\n\nvielen Dank für Ihre Anfrage zur Wohnung $adresse. Ich habe Ihr Ergebnis aus dem Rechner geprüft.\n\n"
+        . "IHR ERGEBNIS: VERKAUFEN ODER VERMIETEN\n" . $w('ergebnis') . "\n"
+        . ($msErgebnis !== '' ? "\nZULÄSSIGE MIETE NACH MIETSPIEGEL 2026\n$msErgebnis\n" : '')
         . "\nIhre Angaben: Marktwert " . $w('r_wert') . " € (" . $w('wertquelle') . "), Kaltmiete " . $w('r_miete') . " € / Monat, nicht umlagefähige Kosten " . $w('r_kosten') . " € / Monat, gekauft " . $w('r_kaufjahr') . " für " . $w('r_kaufpreis') . " €.\n"
-        . "\nAlle Angaben dienen nur der Orientierung und sind ohne Gewähr. Vereinfachte Modellrechnung, keine Steuer-, Rechts- oder Anlageberatung.\n\n";
-    $kundeBetreff = 'Ihr Ergebnis: Verkaufen oder vermieten';
-    if ($anliegen === 'Ergebnis und Beratung') {
-        $kundeText = "Guten Tag $name,\n\nvielen Dank für Ihre Anfrage zur Wohnung $adresse. Hier ist Ihr Ergebnis aus dem Rechner.\n\n" . $ergebnisKunde . "Ich melde mich persönlich bei Ihnen, um das Ergebnis mit Ihnen durchzugehen.\n\n";
-    } else {
-        $kundeText = "Guten Tag $name,\n\nvielen Dank für Ihre Anfrage zur Wohnung $adresse. Hier ist Ihr Ergebnis aus dem Rechner.\n\n" . $ergebnisKunde . "Ihr Ergebnis beruht auf Ihrem geschätzten Marktwert. Den aktuellen Marktwert Ihrer Wohnung berechne ich Ihnen innerhalb von 24 Stunden und melde mich dazu persönlich bei Ihnen.\n\n";
-    }
+        . "\nAlle Angaben dienen nur der Orientierung und sind ohne Gewähr. Vereinfachte Modellrechnung, keine Steuer-, Rechts- oder Anlageberatung.\n\n"
+        . ($anliegen === 'Ergebnis und Beratung'
+            ? "Ich melde mich persönlich bei Ihnen, um das Ergebnis mit Ihnen durchzugehen.\n\n"
+            : "Ihr Ergebnis beruht auf Ihrem geschätzten Marktwert. Den aktuellen Marktwert Ihrer Wohnung berechne ich Ihnen gesondert und melde mich dazu persönlich bei Ihnen.\n\n");
     $typ = 'verkauf'; // Danke-Seite und Conversion wie bei der Bewertungsanfrage
 } elseif ($typ === 'kontakt') {
     $thema = field('thema', 80) ?: 'Allgemeine Anfrage';
@@ -166,10 +192,22 @@ if ($quelle !== '') {
     $text .= "\nQUELLE\n$quelle\n";
     if (stripos($quelle, 'Google Ads') !== false) { $betreff = '[Google Ads] ' . $betreff; }
 }
-if (!sende(EMPFAENGER, $betreff, $text, $email)) { back('/fehler/'); }
-
-$kundeText .= "Herzliche Grüße\nMatthias Buchert\nBuchert Immobilien – Der Mitte-Makler\nGranseer Straße 8, 10435 Berlin\nTelefon 0151 44241999\nhttps://buchert-immobilien.de\n\n"
+$gruss = "Herzliche Grüße\nMatthias Buchert\nBuchert Immobilien – Der Mitte-Makler\nGranseer Straße 8, 10435 Berlin\nTelefon 0151 44241999\nhttps://buchert-immobilien.de\n\n"
     . "Sie haben diese E-Mail erhalten, weil Sie auf buchert-immobilien.de eine Anfrage gestellt haben. Ihre Einwilligung können Sie jederzeit per Antwort auf diese E-Mail widerrufen.";
+
+// Berechnete Ergebnisse: Entwurf zur Freigabe oben in die E-Mail an Matthias Buchert setzen
+$html = '';
+if ($freigabeText !== '') {
+    $betreff = '[Freigabe nötig] ' . $betreff;
+    $freigabeText .= $gruss;
+    $html = freigabeHtml($email, $freigabeBetreff, $freigabeText, $text);
+    $text = "BITTE FREIGEBEN\nDer Kunde hat bisher nur eine Eingangsbestätigung ohne Zahlen erhalten. Zum Freigeben den folgenden Text prüfen und an $email senden.\n\n"
+        . "Betreff: $freigabeBetreff\n\n$freigabeText\n\n----------------------------------------\n\n$text";
+}
+if (!sende(EMPFAENGER, $betreff, $text, $email, $html)) { back('/fehler/'); }
+
+// Automatische E-Mail an den Kunden: nur Eingangsbestätigung, niemals berechnete Werte
+$kundeText .= $gruss;
 sende($email, $kundeBetreff, $kundeText, EMPFAENGER);
 
 $ziel = ['t' => $typ, 'ref' => $ref];
