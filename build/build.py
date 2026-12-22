@@ -1147,6 +1147,7 @@ VERMIETET_UNTERLAGEN = [
     ("Zum Haus", "Wirtschaftsplan, Hausgeldabrechnungen, Stand der Erhaltungsrücklage und die letzten Protokolle der Eigentümerversammlung."),
 ]
 FAQ_VERMIETET = [
+    ("Muss ich nach der Bewertung verkaufen?", "Nein. Die Bewertung ist kostenlos und unverbindlich. Sie entscheiden danach in Ruhe, ob Sie verkaufen, weiter vermieten oder abwarten."),
     ("Muss mein Mieter dem Verkauf zustimmen?", "Nein. Sie können Ihre Wohnung ohne Zustimmung des Mieters verkaufen. Besichtigungen müssen Sie aber rechtzeitig ankündigen und abstimmen. Ein offenes Gespräch zu Beginn macht den Ablauf für alle leichter."),
     ("Wie viel weniger bringt eine vermietete Wohnung?", "Bei Altbauwohnungen in der Berliner Innenstadt lag der mittlere Kaufpreis 2025 vermietet bei 4.270 €/m² und bezugsfrei bei 6.082 €/m². Das sind rund 30 % weniger. Quelle: Gutachterausschuss für Grundstückswerte in Berlin, Immobilienmarktbericht 2025/2026. Für Ihre Wohnung kann der Unterschied kleiner oder größer sein, je nach Miethöhe, Mietvertrag und Lage."),
     ("Kann der Käufer wegen Eigenbedarfs kündigen?", "Das hängt davon ab, wann das Haus aufgeteilt wurde. Geschah das erst nach dem Einzug des Mieters, gilt in Berlin eine Sperrfrist von zehn Jahren ab dem ersten Verkauf. War die Wohnung schon vor dem Einzug eine Eigentumswohnung, gilt diese Sperrfrist nicht. Die übrigen Regeln zum Mieterschutz gelten immer. Lassen Sie den Einzelfall rechtlich prüfen."),
