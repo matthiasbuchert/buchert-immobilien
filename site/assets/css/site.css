@@ -380,7 +380,8 @@ textarea{resize:vertical;min-height:96px;line-height:1.5}
 @keyframes rv-fill{to{transform:scaleX(1)}}
 @keyframes rv-float{50%{transform:translateY(-10px)}}
 @media (max-width:860px){
-  .rv-grid{grid-template-columns:1fr;gap:28px}
+  .rv-grid{grid-template-columns:minmax(0,1fr);gap:28px}
+  .rv-dot{flex:0 1 56px;width:auto;min-width:0}
   .rv-score strong{font-size:52px}
   .rv-mark{font-size:160px;top:-30px}
   .rv-stage{padding-top:44px}
@@ -417,6 +418,8 @@ h3{font-weight:500;letter-spacing:-.01em}
 @media (prefers-reduced-motion:reduce){.js .mk-tile{opacity:1;transform:none;transition:none}}
 .mk-unit{font-size:.42em;letter-spacing:0;margin-left:.25em;font-weight:400;vertical-align:.9em}
 .mk-grid{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
+.mk{padding:72px 0}
+@media (max-width:860px){.mk-grid{grid-template-columns:minmax(0,1fr)}.mk{padding:56px 0}}
 .mk-range{display:flex;flex-direction:column;gap:4px}
 .mk-main .mk-range{font-size:clamp(40px,4.6vw,68px)}
 .mk-kiez{font-family:var(--serif);font-weight:300;font-size:clamp(22px,2.2vw,30px);line-height:1.35;letter-spacing:-.015em;max-width:900px;margin:0 0 24px;padding-bottom:40px;border-bottom:1px solid var(--line)}
