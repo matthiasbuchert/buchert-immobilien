@@ -1150,6 +1150,8 @@ VERMIETET_WEGE = [
     ("Käufer: Ihr Mieter", "An Ihre Mieter verkaufen", "Wer schon in der Wohnung lebt, kennt sie gut. Ein Gespräch lohnt sich oft, bevor die Wohnung auf den Markt kommt. Wir klären vorab mit Ihnen, welcher Preis realistisch ist."),
     ("Käufer: Eigennutzer", "Bezugsfrei verkaufen", "Zieht der Mieter selbst aus oder einigen Sie sich freiwillig auf einen Auszug, erreichen Sie auch Eigennutzer. Der Preis liegt dann meist höher, dafür dauert es länger und es können Kosten entstehen."),
 ]
+# Mietrecht-Abschnitt und Rechtsfragen erst zeigen, wenn ein Anwalt sie geprüft hat (Matthias, 22.12.2026)
+VERMIETET_RECHT_GEPRUEFT = False
 VERMIETET_RECHT = [
     ("Der Mietvertrag bleibt bestehen", "Der Käufer übernimmt den Mietvertrag mit allen Rechten und Pflichten (§ 566 BGB). Miete, Kaution und Vereinbarungen gelten weiter. Der Verkauf allein ist kein Kündigungsgrund."),
     ("Vorkaufsrecht prüfen", "Wurde das Haus erst nach dem Einzug Ihres Mieters in Eigentumswohnungen aufgeteilt, hat er beim ersten Verkauf in der Regel ein Vorkaufsrecht. Nach der vollständigen Mitteilung über den Kaufvertrag hat er zwei Monate Zeit (§§ 577, 469 BGB)."),
@@ -1160,25 +1162,40 @@ VERMIETET_UNTERLAGEN = [
     ("Zur Wohnung", ["Grundbuchauszug", "Teilungserklärung mit Aufteilungsplan", "Grundriss und Wohnfläche", "Energieausweis"]),
     ("Zum Haus", ["Wirtschaftsplan und Hausgeldabrechnungen", "Stand der Erhaltungsrücklage", "Letzte Protokolle der Eigentümerversammlung"]),
 ]
-FAQ_VERMIETET = [
+FAQ_VERMIETET_RECHT = [
     ("Muss mein Mieter dem Verkauf zustimmen?", "Nein. Sie können Ihre Wohnung ohne Zustimmung des Mieters verkaufen. Besichtigungen müssen Sie aber rechtzeitig ankündigen und abstimmen. Ein offenes Gespräch zu Beginn macht den Ablauf für alle leichter."),
-    ("Wie viel weniger bringt eine vermietete Wohnung?", "Bei Altbauwohnungen in der Berliner Innenstadt lag der mittlere Kaufpreis 2025 vermietet bei 4.270 €/m² und bezugsfrei bei 6.082 €/m². Das sind rund 30 % weniger. Quelle: Gutachterausschuss für Grundstückswerte in Berlin, Immobilienmarktbericht 2025/2026. Für Ihre Wohnung kann der Unterschied kleiner oder größer sein, je nach Miethöhe, Mietvertrag und Lage."),
     ("Kann der Käufer wegen Eigenbedarfs kündigen?", "Das hängt davon ab, wann das Haus aufgeteilt wurde. Geschah das erst nach dem Einzug des Mieters, gilt in Berlin eine Sperrfrist von zehn Jahren ab dem ersten Verkauf. War die Wohnung schon vor dem Einzug eine Eigentumswohnung, gilt diese Sperrfrist nicht. Die übrigen Regeln zum Mieterschutz gelten immer. Lassen Sie den Einzelfall rechtlich prüfen."),
+]
+FAQ_VERMIETET = [
+    ("Wie viel weniger bringt eine vermietete Wohnung?", "Bei Altbauwohnungen in der Berliner Innenstadt lag der mittlere Kaufpreis 2025 vermietet bei 4.270 €/m² und bezugsfrei bei 6.082 €/m². Das sind rund 30 % weniger. Quelle: Gutachterausschuss für Grundstückswerte in Berlin, Immobilienmarktbericht 2025/2026. Für Ihre Wohnung kann der Unterschied kleiner oder größer sein, je nach Miethöhe, Mietvertrag und Lage."),
     ("Sollte ich warten, bis die Wohnung frei ist?", "Das lässt sich nur mit Zahlen beantworten: möglicher Mehrpreis, Zeit bis zum Auszug, laufende Kosten und Steuern. Eine erste Orientierung gibt unser Rechner [Verkaufen oder vermieten](/verkaufen-oder-vermieten/)."),
 ]
+if VERMIETET_RECHT_GEPRUEFT:
+    FAQ_VERMIETET = FAQ_VERMIETET_RECHT + FAQ_VERMIETET
 
 
 def page_vermietet():
     path, url, m = VERMIETET_PATH, DOMAIN + VERMIETET_PATH, MARKT
     abschlag = round((1 - m["altbau_vermietet"] / m["altbau_frei"]) * 100)
     service = {"@type": "Service", "@id": url + "#leistung", "name": "Vermietete Wohnung verkaufen in Berlin-Mitte", "serviceType": "Immobilienvermittlung", "provider": {"@id": DOMAIN + "/#organisation"}, "areaServed": {"@type": "Place", "name": "Berlin-Mitte"}, "url": url}
-    out = head("Vermietete Wohnung verkaufen in Berlin-Mitte | Buchert Immobilien", "Vermietete Wohnung in Berlin-Mitte verkaufen: Was sie wert ist, was für Ihre Mieter gilt und welche Unterlagen Sie brauchen. Mit kostenloser Bewertung.", path,
+    out = head("Vermietete Wohnung verkaufen in Berlin-Mitte | Buchert Immobilien", "Vermietete Wohnung in Berlin-Mitte verkaufen: Was sie wert ist, " + ("was für Ihre Mieter gilt" if VERMIETET_RECHT_GEPRUEFT else "welche Wege es gibt") + " und welche Unterlagen Sie brauchen. Mit kostenloser Bewertung.", path,
                [service, faq_schema(url, FAQ_VERMIETET), crumbs_schema([("Startseite", "/"), ("Verkaufen", "/verkaufen/"), ("Vermietete Wohnung verkaufen", path)])])
     out = photo_body(out).replace('<body class="photo">', '<body class="photo vm">', 1)
     out += header("verkaufen")
     wege = "".join(f'<li class="vm-weg" data-reveal style="--i:{i}"><span class="vm-nr" aria-hidden="true">{i + 1}</span><p class="vm-tag">{k}</p><h3>{t}</h3><p>{x}</p></li>' for i, (k, t, x) in enumerate(VERMIETET_WEGE))
     recht = "".join(f'<li><span class="lp-tl-dot">{i + 1}</span><div><h3>{t}</h3><p>{x}</p></div></li>' for i, (t, x) in enumerate(VERMIETET_RECHT))
     unterlagen = "".join(f'<div class="vm-liste" data-reveal style="--i:{i}"><h3>{t}</h3><ul>' + "".join(f'<li style="--k:{k}">{x}</li>' for k, x in enumerate(xs)) + '</ul></div>' for i, (t, xs) in enumerate(VERMIETET_UNTERLAGEN))
+    recht_html = f'''<section class="section vm-recht" id="vm-recht" aria-labelledby="recht-h">
+<div class="wrap vm-recht-g">
+<div class="stack vm-recht-k" style="gap:20px">
+<p class="eyebrow">Mietrecht I Das sollten Sie vorher wissen</p>
+<h2 id="recht-h">Was für Ihre Mieter gilt</h2>
+<p class="lead">Diese drei Punkte entscheiden oft darüber, wer Ihre Wohnung kauft. Wir klären sie vor dem ersten Inserat.</p>
+<p class="note">Stand: {MARKT_STAND}. Allgemeine Informationen ohne Gewähr, keine Rechts- oder Steuerberatung. Bitte lassen Sie Ihren Fall von einem Anwalt oder Steuerberater prüfen.</p>
+</div>
+<ol class="lp-tl" data-vm-tl>{recht}</ol>
+</div>
+</section>''' if VERMIETET_RECHT_GEPRUEFT else ""
     out += f'''<section class="vm-hero" aria-labelledby="h1">
 <div class="wrap vm-hero-in">
 <nav class="breadcrumb" aria-label="Brotkrumen"><a href="/">Startseite</a> / <a href="/verkaufen/">Verkaufen</a> / Vermietet</nav>
@@ -1222,17 +1239,7 @@ def page_vermietet():
 </div>
 </section>
 
-<section class="section vm-recht" id="vm-recht" aria-labelledby="recht-h">
-<div class="wrap vm-recht-g">
-<div class="stack vm-recht-k" style="gap:20px">
-<p class="eyebrow">Mietrecht I Das sollten Sie vorher wissen</p>
-<h2 id="recht-h">Was für Ihre Mieter gilt</h2>
-<p class="lead">Diese drei Punkte entscheiden oft darüber, wer Ihre Wohnung kauft. Wir klären sie vor dem ersten Inserat.</p>
-<p class="note">Stand: {MARKT_STAND}. Allgemeine Informationen ohne Gewähr, keine Rechts- oder Steuerberatung. Bitte lassen Sie Ihren Fall von einem Anwalt oder Steuerberater prüfen.</p>
-</div>
-<ol class="lp-tl" data-vm-tl>{recht}</ol>
-</div>
-</section>
+{recht_html}
 
 <section class="section vm-unt" id="vm-unt" aria-labelledby="unt-h">
 <div class="wrap stack" style="gap:28px">
@@ -1566,7 +1573,7 @@ Kontakt: Granseer Straße 8, 10435 Berlin · Telefon {PHONE_DISPLAY} · {EMAIL}
 ## Leistungen für Eigentümer
 - [Wohnung verkaufen und kostenlos bewerten]({DOMAIN}/verkaufen/): marktgerechte Bewertung in fünf Schritten, Netto-Rechner, Begleitung bis zum Notar
 - [Immobilienmakler in Berlin-Mitte mit Marktbericht]({DOMAIN}/wohnung-verkaufen-berlin-mitte/): Matthias Buchert lebt und arbeitet in Berlin-Mitte (Spandauer Vorstadt, Rosenthaler Vorstadt, Friedrich-Wilhelm-Stadt)
-- [Vermietete Wohnung verkaufen]({DOMAIN}{VERMIETET_PATH}): Preisunterschied zu bezugsfreien Wohnungen, Mietrecht in Berlin, Unterlagen
+- [Vermietete Wohnung verkaufen]({DOMAIN}{VERMIETET_PATH}): Verkaufswege, Preisunterschied zu bezugsfreien Wohnungen, Unterlagen
 
 ## Marktdaten Berlin-Mitte (Eigentumswohnungen, Ortsteil Mitte)
 Quelle: Gutachterausschuss für Grundstückswerte in Berlin, Immobilienmarktberichte
