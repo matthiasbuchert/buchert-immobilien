@@ -1197,3 +1197,50 @@ body.photo main>#vm-cta{background:rgba(0,0,0,.35);color:#fff;padding:140px 0}
   body.photo main>#vm-cta{padding:96px 0}
 }
 @media (prefers-reduced-motion:reduce){.vm-scene{height:auto}.vm-pin{position:static;height:auto;padding:88px 0 40px}}
+
+/* Vermietete Wohnung verkaufen: eigene Smartphone-Fassung */
+@media (max-width:760px){
+  body.vm .bgphoto{background-position:78% center}
+  body.vm .bgphoto::after{background:linear-gradient(180deg,rgba(0,0,0,.3) 0%,rgba(0,0,0,.1) 22%,rgba(0,0,0,.62) 44%,rgba(0,0,0,.86) 100%)}
+  .vm-hero{align-items:flex-end;min-height:calc(100svh - 110px)}
+  .vm-hero-in{gap:16px;padding-top:120px;padding-bottom:52px}
+  .vm-hero .breadcrumb{font-size:13px}
+  .vm-hero h1{font-size:clamp(32px,9.7vw,46px)}
+  .vm-hero .rule{display:none}
+  .vm-lead{font-size:16px;line-height:1.5}
+  .vm-hero .btn,.vm-fazit .btn,#vm-cta .btn{width:100%;padding-left:16px;padding-right:16px;font-size:14px;letter-spacing:.06em}
+  .vm-ich{margin-top:4px}
+  .vm-ich img{width:48px;height:48px}
+  /* Karten schieben sich beim Scrollen übereinander */
+  #vm-wege{padding-bottom:72px}
+  .vm-wege-l{gap:16px}
+  .vm-weg,.vm-weg.will-reveal,.vm-weg.will-reveal.is-in{position:sticky;top:calc(20px + var(--i)*58px);min-height:372px;padding:24px;opacity:1;transform:none;transition:none;box-shadow:0 -10px 30px rgba(0,0,0,.1)}
+  .vm-weg:nth-child(1){box-shadow:none}
+  .vm-weg{justify-content:flex-start}
+  .vm-weg .vm-tag{order:-1;display:flex;align-items:center;min-height:32px;padding-left:44px;margin-top:-9px}
+  .vm-nr{top:18px;left:24px;font-size:30px;font-weight:400;line-height:32px;letter-spacing:0}
+  .vm-weg h3{margin-top:auto;font-size:36px;line-height:1.08;letter-spacing:-.03em}
+  .vm-weg p{font-size:16px}
+  /* Preisvergleich: Diagramm groß, Ergebnis darunter */
+  .vm-pin-in{display:flex;flex-direction:column;align-items:stretch;gap:0}
+  .vm-text{display:contents}
+  .vm-text .eyebrow{order:1}
+  .vm-text h2{order:2;margin-top:10px;font-size:clamp(32px,9.2vw,42px)}
+  .vm-text>p:not(.eyebrow):not(.vm-diff){display:none}
+  .vm-chart{--H:min(38svh,340px);order:3;height:calc(var(--H) + 92px);margin-top:14px}
+  .vm-zahl{font-size:36px}
+  .vm-diff{order:4;margin-top:16px!important;gap:16px}
+  .vm-diff strong{font-size:76px}
+  .vm-diff>span{font-size:13.5px}
+  .vm-fazit{padding-top:0;padding-bottom:72px}
+  /* Unterlagen zum Wischen */
+  #vm-recht{padding-top:72px;padding-bottom:72px}
+  body.photo main>#vm-unt{padding-bottom:72px}
+  .vm-listen{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:0 24px;margin:0 -24px;padding:0 24px;scrollbar-width:none}
+  .vm-listen::-webkit-scrollbar{display:none}
+  .vm-liste{flex:0 0 82%;scroll-snap-align:start;padding:26px 24px}
+  .vm-liste.will-reveal{transform:none}
+  body.photo main>#vm-cta{padding:88px 0 64px}
+}
+@media (max-width:760px) and (max-height:640px){.vm-chart{--H:30svh}.vm-diff strong{font-size:64px}.vm-weg,.vm-weg.will-reveal,.vm-weg.will-reveal.is-in{position:relative;top:auto}}
+@media (min-width:761px){.vm-nur-mobil{display:none}}

@@ -1216,7 +1216,7 @@ def page_vermietet():
 </div></div>
 </div>
 <div class="wrap vm-fazit">
-<p>Für Ihre Wohnung kann der Unterschied kleiner oder größer sein. Entscheidend sind die aktuelle Miete, der Mietvertrag, die Lage und der Zustand des Hauses.</p>
+<p><span class="vm-nur-mobil">Die Zahlen stammen aus tatsächlich bezahlten Kaufpreisen für Altbauwohnungen bis Baujahr 1919.</span> Für Ihre Wohnung kann der Unterschied kleiner oder größer sein. Entscheidend sind die aktuelle Miete, der Mietvertrag, die Lage und der Zustand des Hauses.</p>
 <a class="btn btn-light" href="{VERMIETET_FORM}">Meinen Wert erfahren &gt;&gt;</a>
 <p class="vm-src">Quelle: Gutachterausschuss für Grundstückswerte in Berlin, {m["bericht"]}, S. 67 (Stadtgebiet City, umgewandelte Altbauwohnungen bis 1919, bezugsfrei und vermietet).</p>
 </div>
@@ -1238,7 +1238,7 @@ def page_vermietet():
 <div class="wrap stack" style="gap:28px">
 <h2 id="unt-h">Diese Unterlagen brauchen Sie</h2>
 <p class="lead">Fehlt etwas? Unterlagen von Hausverwaltung und Ämtern fordern wir für Sie an.</p>
-<div class="vm-listen">{unterlagen}</div>
+<div class="vm-listen" tabindex="0" role="group" aria-label="Unterlagen">{unterlagen}</div>
 </div>
 </section>
 
