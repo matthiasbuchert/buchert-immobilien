@@ -16,7 +16,7 @@ ADS_PATH = "/wohnung-bewerten-mitte/"
 GA4_ID = "G-88NZJ95JMR"          # Google Analytics 4, Mess-ID, z. B. "G-ABC123XYZ"
 CLARITY_ID = "zwo60gb054"      # Microsoft Clarity, Projekt-ID, z. B. "abcd1234ef"
 TRACKING = bool(GOOGLE_ADS_ID or GA4_ID or CLARITY_ID)
-ASSET_VERSION = "20261222-1"  # bei jeder Design- oder Script-Änderung erhöhen
+ASSET_VERSION = "20261222-6"  # bei jeder Design- oder Script-Änderung erhöhen
 
 ORG = {
     "@type": ["RealEstateAgent", "LocalBusiness"],
@@ -1507,7 +1507,7 @@ def page_rechner():
 <nav class="breadcrumb" aria-label="Brotkrumen" style="color:#BFBFBF;padding-top:0"><a href="/" style="color:#BFBFBF">Startseite</a> / <a href="/verkaufen/" style="color:#BFBFBF">Verkaufen</a> / Verkaufen oder vermieten</nav>
 <h1 id="h1" style="font-size:clamp(38px,5vw,58px)">Verkaufen oder vermieten?</h1>
 <div class="rule" aria-hidden="true"></div>
-<p style="color:#E2E2E2">Rechnen Sie in zwei Minuten durch, was Ihnen in zehn Jahren mehr bringt: jetzt verkaufen und das Geld anlegen, oder vermieten und später verkaufen. Mit Miete nach Mietspiegel, Kosten, Kredit und Steuern. Ihr Ergebnis erhalten Sie kostenfrei per E-Mail.</p>
+<p style="color:#E2E2E2">Rechnen Sie in zwei Minuten durch, was Ihnen in zehn Jahren mehr bringt: jetzt verkaufen und das Geld anlegen, oder vermieten und später verkaufen. Mit Miete nach Mietspiegel, Kosten, Kredit und Steuern. Ich prüfe Ihr Ergebnis persönlich und sende es Ihnen kostenfrei innerhalb von 24 Stunden per E-Mail.</p>
 </div>
 </div></div>
 </section>
@@ -1603,8 +1603,8 @@ def page_rechner():
 <div class="row2"><div class="field"><label for="rc-tel">Telefon *</label><input id="rc-tel" form="rechner" name="telefon" type="tel" autocomplete="tel" placeholder="0170 1234567" required></div><div class="field"><label for="rc-email">E-Mail *</label><input id="rc-email" form="rechner" name="email" type="email" autocomplete="email" placeholder="name@beispiel.de" required></div></div>
 <div class="consent"><input id="rc-einwilligung" form="rechner" name="einwilligung" type="checkbox" value="ja" required><label for="rc-einwilligung">Ich willige ein, dass meine Angaben zur Bearbeitung meiner Anfrage verarbeitet werden und ich dazu per E-Mail und Telefon kontaktiert werde, auch durch meinen Kooperationspartner Evernest GmbH. Widerruf jederzeit möglich. Details in der <a href="/datenschutz/">Datenschutzerklärung</a>.</label></div>
 <div class="errors" role="alert" data-rc-errors hidden></div>
-<button class="btn rc-send" type="submit" form="rechner" data-send>Ergebnis jetzt per E-Mail erhalten &gt;&gt;</button>
-<p class="rc-micro"><span>Kostenlos</span><span>Sofort per E-Mail</span><span>Persönlich von mir</span></p>
+<button class="btn rc-send" type="submit" form="rechner" data-send>Ergebnis kostenfrei anfordern &gt;&gt;</button>
+<p class="rc-micro"><span>Kostenlos</span><span>Innerhalb von 24 Stunden</span><span>Persönlich geprüft</span></p>
 </div>
 </div></div>
 </div>

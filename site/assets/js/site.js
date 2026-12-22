@@ -490,7 +490,7 @@
   var text = document.querySelector("[data-thanks-text]");
   if (text && t === "verkauf") text.textContent = "Ihre Bewertungsanfrage ist eingegangen. Eine Bestätigung erhalten Sie per E-Mail.";
   if (text && t === "kontakt") text.textContent = "Ihre Nachricht ist eingegangen. Eine Bestätigung erhalten Sie per E-Mail.";
-  if (text && params.get("q") === "rechner") text.textContent = "Ihr Ergebnis ist unterwegs: Sie erhalten es gleich per E-Mail. Schauen Sie bitte auch im Spam-Ordner nach.";
+  if (text && params.get("q") === "rechner") text.textContent = "Ihre Anfrage ist eingegangen. Ich prüfe Ihr Ergebnis persönlich und sende es Ihnen innerhalb von 24 Stunden per E-Mail. Schauen Sie bitte auch im Spam-Ordner nach.";
   if (text && t === "kauf") text.textContent = "Ihr Suchprofil ist angelegt. Passende Angebote erhalten Sie per E-Mail.";
 
   // ---------- Passende Angebote nach dem Suchprofil ----------
