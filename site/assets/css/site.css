@@ -1070,6 +1070,25 @@ body.home main>section.lp-flow{position:relative;z-index:1}
 .cc-opt input{width:18px;height:18px;margin:2px 0 0;flex:none;accent-color:var(--accent)}
 .cc-opt strong{display:block;font-weight:600}
 .cc-box .cc-open{font:inherit;min-height:0;color:inherit;vertical-align:baseline}
+/* Landingpage v4: Sterne am Formular, Handy-Einstieg kompakter */
+.lp-stars{display:flex;align-items:center;justify-content:center;gap:6px;margin:0;font-size:15px;color:#fff}
+.lp-stars-i{color:var(--accent);letter-spacing:2px;font-size:17px}
+.lp-stars strong{font-weight:600}
+@media (max-width:860px){
+ body.lp .lp-who{display:none}
+ body.lp .lp-more .lp-me{display:flex}
+ .lp-stars{justify-content:flex-start}
+}
+@media (max-width:600px){
+ body.lp main>section:first-child .section{padding-top:20px}
+ body.lp .lp-grid{row-gap:14px}
+ body.lp .lp-intro{gap:10px!important}
+ body.lp .lp-intro .eyebrow{display:none}
+ body.lp .lp-intro h1{font-size:30px!important;line-height:1.1}
+ body.lp .lp-sub{font-size:16.5px}
+ body.lp .lp-form{gap:10px}
+}
+
 
 /* Bewertungsformular: Zusatzfelder für vermietete Wohnungen */
 .miete-box>div{padding:0 6px;margin:0 -6px}
