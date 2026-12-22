@@ -74,6 +74,8 @@ def head(title, desc, path, extra_schema=(), robots="index,follow"):
 <meta name="twitter:title" content="{esc(title)}">
 <meta name="twitter:description" content="{esc(desc)}">
 <meta name="twitter:image" content="{DOMAIN}/assets/img/og-buchert-immobilien.jpg">'''
+    # Nicht auf der Anzeigen-Seite: dort soll kein Installationshinweis des Browsers vom Formular ablenken
+    manifest = "" if path == ADS_PATH else '\n<link rel="manifest" href="/manifest.json">'
     return f'''<!doctype html>
 <html lang="de">
 <head>
@@ -91,7 +93,10 @@ def head(title, desc, path, extra_schema=(), robots="index,follow"):
 <meta property="og:url" content="{url}">
 <meta property="og:image" content="{DOMAIN}/assets/img/og-buchert-immobilien.jpg">{x_card}
 <meta name="theme-color" content="#000000">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon-32x32.png" type="image/png" sizes="32x32">
+<link rel="icon" href="/assets/img/icon-192.png" type="image/png" sizes="192x192">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">{manifest}
 <link rel="preload" href="/assets/fonts/geist-sans-latin-300-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/geist-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/css/site.css?v={ASSET_VERSION}">
@@ -1609,6 +1614,20 @@ Quelle: Gutachterausschuss für Grundstückswerte in Berlin, Immobilienmarktberi
 """
     open(os.path.join(SITE, "llms.txt"), "w").write(llms)
     open(os.path.join(SITE, "favicon.svg"), "w").write('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#000"/><text x="32" y="46" text-anchor="middle" font-family="Helvetica Neue,Arial,sans-serif" font-size="42" font-weight="600" fill="#fff">B</text><circle cx="50" cy="14" r="5" fill="#FF7A2F"/></svg>')
+    manifest = {
+        "name": "Buchert Immobilien",
+        "short_name": "Buchert",
+        "description": "Immobilienmakler in Berlin-Mitte",
+        "lang": "de",
+        "id": "/",
+        "start_url": "/",
+        "scope": "/",
+        "display": "minimal-ui",
+        "background_color": "#ECEAE5",
+        "theme_color": "#000000",
+        "icons": [{"src": f"/assets/img/icon-{n}.png", "sizes": f"{n}x{n}", "type": "image/png", "purpose": "any"} for n in (192, 512)],
+    }
+    open(os.path.join(SITE, "manifest.json"), "w").write(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n")
     open(os.path.join(SITE, ".htaccess"), "w").write("""# HTTPS und ohne www erzwingen
 RewriteEngine On
 RewriteCond %{HTTPS} !=on [OR]
