@@ -708,13 +708,13 @@ def sell_form(lp=False):
 <div class="field"><label for="v-zimmer">Zimmer</label><input id="v-zimmer" name="zimmer" type="text" inputmode="decimal" placeholder="z. B. 2,5"></div>
 <div class="field"><label for="v-flaeche">Wohnfläche m² *</label><input id="v-flaeche" name="flaeche" type="text" inputmode="numeric" placeholder="z. B. 72" required></div>
 </div>
-<div class="field"><label for="v-baujahr">Baujahr des Hauses</label><select id="v-baujahr" name="baujahr"><option>Altbau bis 1918</option><option>1919 bis 1949</option><option>1950 bis 1989</option><option>1990 bis 2009</option><option>Ab 2010</option><option>Weiß ich nicht</option></select></div>
+<div class="field"><label for="v-baujahr">Baujahr des Hauses</label><select id="v-baujahr" name="baujahr"><option value="">Bitte wählen</option><option>Altbau bis 1918</option><option>1919 bis 1949</option><option>1950 bis 1989</option><option>1990 bis 2009</option><option>Ab 2010</option><option>Weiß ich nicht</option></select></div>
 {stepnav()}
 </fieldset>
 
 <fieldset class="step" data-title="Zustand der Wohnung">
 <legend>2. Zustand</legend>
-<div class="field"><label for="v-zustand">Zustand</label><select id="v-zustand" name="zustand"><option>Neuwertig oder frisch saniert</option><option>Gepflegt</option><option>Renovierungsbedürftig</option></select></div>
+<div class="field"><label for="v-zustand">Zustand</label><select id="v-zustand" name="zustand"><option value="">Bitte wählen</option><option>Neuwertig oder frisch saniert</option><option>Gepflegt</option><option>Renovierungsbedürftig</option></select></div>
 {miete_felder(p)}
 {stepnav()}
 </fieldset>
