@@ -210,7 +210,7 @@
       out("leadt").innerHTML = "Ihr Ergebnis hängt stark am Marktwert: Schon 10 % Abweichung verschieben es um bis zu <b>" + eurR(spread) + "</b>. Deshalb berechne ich Ihnen zusätzlich den aktuellen Marktwert Ihrer Wohnung, kostenlos und innerhalb von 24 Stunden.";
     } else {
       anl.value = "Ergebnis und Beratung";
-      out("leadt").innerHTML = "Sie erhalten Ihr vollständiges Ergebnis sofort per E-Mail. Wenn Sie möchten, gehe ich es danach mit Ihnen durch, kostenlos und unverbindlich.";
+      out("leadt").innerHTML = "Ich prüfe Ihr Ergebnis persönlich und sende es Ihnen innerhalb von 24 Stunden per E-Mail. Wenn Sie möchten, gehe ich es danach mit Ihnen durch, kostenlos und unverbindlich.";
     }
     var mse = form.querySelector('input[name="ms_ergebnis"]');
     if (mse) mse.value = mietModus() === "calc" && msLast ? msLast.text : "";
