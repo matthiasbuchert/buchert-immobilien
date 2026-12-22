@@ -16,7 +16,7 @@ ADS_PATH = "/wohnung-bewerten-mitte/"
 GA4_ID = "G-88NZJ95JMR"          # Google Analytics 4, Mess-ID, z. B. "G-ABC123XYZ"
 CLARITY_ID = "zwo60gb054"      # Microsoft Clarity, Projekt-ID, z. B. "abcd1234ef"
 TRACKING = bool(GOOGLE_ADS_ID or GA4_ID or CLARITY_ID)
-ASSET_VERSION = "20261222-10"  # bei jeder Design- oder Script-Änderung erhöhen
+ASSET_VERSION = "20261222-11"  # bei jeder Design- oder Script-Änderung erhöhen
 
 ORG = {
     "@type": ["RealEstateAgent", "LocalBusiness"],
@@ -230,7 +230,13 @@ INTRO_WIR = "Wir sind in Berlin-Mitte zu Hause und verkaufen Wohnungen dort, wo 
 # ---------- Google-Bewertungen ----------
 # Nur Bewertungen mit Text, nur Initialen. Text unverändert aus Google übernehmen.
 GOOGLE_PROFIL = "https://maps.google.com/?cid=2364724622923170145"  # Google-Unternehmensprofil
-GOOGLE_NOTE = 5.0     # Durchschnitt wie bei Google angezeigt – Anzahl wird bewusst nicht gezeigt
+# Note, Anzahl und Zeitraum stehen aus rechtlichen Gründen immer zusammen (Kurzcheck vom 22.12.2026).
+# Bei neuen Bewertungen alle Werte bei Google nachsehen und gemeinsam aktualisieren, auch GOOGLE_STAND.
+GOOGLE_NOTE = 5.0
+GOOGLE_ANZAHL = 10
+GOOGLE_ZEITRAUM = "November bis Dezember 2026"
+GOOGLE_STAND = "22.12.2026"
+GOOGLE_ANGABE = f"von 5 Sternen bei Google aus {GOOGLE_ANZAHL} Bewertungen von {GOOGLE_ZEITRAUM}, Stand {GOOGLE_STAND}"
 REVIEWS = [
     {"initialen": "C. K.", "sterne": 5, "datum": "Dezember 2026", "text": "Matthias hat uns dabei geholfen, unsere Wohnung in Mitte sogar über dem Marktpreis zu verkaufen. Klare und unkomplizierte Kommunikation. Genau so stelle ich mir die Zusammenarbeit mit einem Makler vor!"},
     {"initialen": "C. B.", "sterne": 5, "datum": "November 2026", "text": "Sehr netter Kontakt. Herr Buchert war stets erreichbar und ansprechbar. Schneller, professioneller Verkauf. Stets lösungsorientiert bei plötzlichen Herausforderungen. Jederzeit wieder."},
@@ -263,8 +269,8 @@ def reviews_band(extra=""):
 <div class="lb-grid">
 <div class="lb-intro">
 <p class="eyebrow">Bewertungen I Google</p>
-<h2 id="lb-h">Das sagen unsere Kunden</h2>
-<div class="lb-score"><strong>{note}</strong><div><span class="lb-big" aria-label="{note} von 5 Sternen">{stars}</span><span>Durchschnitt unserer<br>Bewertungen auf Google</span></div></div>
+<h2 id="lb-h">Ausgewählte Google-Bewertungen</h2>
+<div class="lb-score"><strong>{note}</strong><div><span class="lb-big" aria-label="{note} von 5 Sternen">{stars}</span><span style="max-width:250px;font-size:13px;line-height:1.45">{GOOGLE_ANGABE}</span></div></div>
 <a class="rv-link lb-link" href="{esc(GOOGLE_PROFIL)}" target="_blank" rel="noopener">Alle Bewertungen auf Google &gt;&gt;</a>
 </div>
 <div class="lb-track">
@@ -295,12 +301,12 @@ def reviews_html(uid):
     score = ""
     if GOOGLE_NOTE:
         note = f"{GOOGLE_NOTE:.1f}".replace(".", ",")
-        score = f'<div class="rv-score"><strong>{note}</strong><span><span class="rv-score-stars" aria-hidden="true">{star * 5}</span>Durchschnitt auf Google</span></div>'
+        score = f'<div class="rv-score"><strong>{note}</strong><span><span class="rv-score-stars" aria-hidden="true">{star * 5}</span><span style="max-width:250px;font-size:13px;line-height:1.45">{GOOGLE_ANGABE}</span></span></div>'
     return f'''<section class="section rv" aria-labelledby="rv-h-{uid}" data-rv>
 <div class="wrap rv-grid">
 <div class="rv-intro stack" style="gap:18px">
 <p class="eyebrow">Bewertungen I Google</p>
-<h2 id="rv-h-{uid}">Das sagen unsere Kunden</h2>
+<h2 id="rv-h-{uid}">Ausgewählte Google-Bewertungen</h2>
 {score}
 {link}
 </div>
@@ -310,7 +316,7 @@ def reviews_html(uid):
 <div class="rv-nav">{dots}</div>
 </div>
 </div>
-<p class="wrap rv-note">Die Bewertungen stammen aus unserem Google-Unternehmensprofil und sind unverändert übernommen, Namen auf Initialen gekürzt. Eine eigene Prüfung, ob sie von tatsächlichen Kunden stammen, findet nicht statt.</p>
+<p class="wrap rv-note">{REVIEW_NOTE}</p>
 </section>'''
 
 # ---------- Marktdaten Mitte (Gutachterausschuss) ----------
@@ -1167,7 +1173,7 @@ FAQ_VERMIETET_RECHT = [
     ("Kann der Käufer wegen Eigenbedarfs kündigen?", "Das hängt davon ab, wann das Haus aufgeteilt wurde. Geschah das erst nach dem Einzug des Mieters, gilt in Berlin eine Sperrfrist von zehn Jahren ab dem ersten Verkauf. War die Wohnung schon vor dem Einzug eine Eigentumswohnung, gilt diese Sperrfrist nicht. Die übrigen Regeln zum Mieterschutz gelten immer. Lassen Sie den Einzelfall rechtlich prüfen."),
 ]
 FAQ_VERMIETET = [
-    ("Wie viel weniger bringt eine vermietete Wohnung?", "Bei Altbauwohnungen in der Berliner Innenstadt lag der mittlere Kaufpreis 2025 vermietet bei 4.270 €/m² und bezugsfrei bei 6.082 €/m². Das sind rund 30 % weniger. Quelle: Gutachterausschuss für Grundstückswerte in Berlin, Immobilienmarktbericht 2025/2026. Für Ihre Wohnung kann der Unterschied kleiner oder größer sein, je nach Miethöhe, Mietvertrag und Lage."),
+    ("Wie viel weniger bringt eine vermietete Wohnung?", "Bei Altbauwohnungen in der Berliner Innenstadt lag der mittlere Kaufpreis 2025 vermietet bei 4.270 €/m² und bezugsfrei bei 6.082 €/m². Das sind rund 30 % weniger. Quelle: Gutachterausschuss für Grundstückswerte in Berlin, Immobilienmarktbericht 2025/2026. Das sind Durchschnittswerte, Ihre Wohnung kann abweichen, je nach Miethöhe, Mietvertrag und Lage."),
     ("Sollte ich warten, bis die Wohnung frei ist?", "Das lässt sich nur mit Zahlen beantworten: möglicher Mehrpreis, Zeit bis zum Auszug, laufende Kosten und Steuern. Eine erste Orientierung gibt unser Rechner [Verkaufen oder vermieten](/verkaufen-oder-vermieten/)."),
 ]
 if VERMIETET_RECHT_GEPRUEFT:
@@ -1233,7 +1239,7 @@ def page_vermietet():
 </div></div>
 </div>
 <div class="wrap vm-fazit">
-<p><span class="vm-nur-mobil">Die Zahlen stammen aus tatsächlich bezahlten Kaufpreisen für Altbauwohnungen bis Baujahr 1919.</span> Für Ihre Wohnung kann der Unterschied kleiner oder größer sein. Entscheidend sind die aktuelle Miete, der Mietvertrag, die Lage und der Zustand des Hauses.</p>
+<p><span class="vm-nur-mobil">Die Zahlen stammen aus tatsächlich bezahlten Kaufpreisen für Altbauwohnungen bis Baujahr 1919.</span> Das sind Durchschnittswerte, Ihre Wohnung kann abweichen. Entscheidend sind die aktuelle Miete, der Mietvertrag, die Lage und der Zustand des Hauses.</p>
 <a class="btn btn-light" href="{VERMIETET_FORM}">Meinen Wert erfahren &gt;&gt;</a>
 <p class="vm-src">Quelle: Gutachterausschuss für Grundstückswerte in Berlin, {m["bericht"]}, S. 67 (Stadtgebiet City, umgewandelte Altbauwohnungen bis 1919, bezugsfrei und vermietet).</p>
 </div>
@@ -1519,7 +1525,7 @@ def page_ads():
 <p><strong>Matthias Buchert</strong><span>Ihr Makler in Berlin-Mitte</span><em>„Ich bewerte Ihre Wohnung persönlich und melde mich direkt bei Ihnen.“</em></p>
 </div>
 </div>
-<div class="lp-form"><p class="lp-stars"><span class="lp-stars-i" aria-hidden="true">★★★★★</span> <strong>5,0</strong> auf Google</p>{sell_form(True)}</div>
+<div class="lp-form"><p class="lp-stars"><span class="lp-stars-i" aria-hidden="true">★★★★★</span> <strong>5,0</strong> von 5 bei Google</p><p class="lp-stars-q">{GOOGLE_ANZAHL} Bewertungen von {GOOGLE_ZEITRAUM}, Stand {GOOGLE_STAND}</p>{sell_form(True)}</div>
 </div>
 </section>
 
