@@ -16,7 +16,7 @@ ADS_PATH = "/wohnung-bewerten-mitte/"
 GA4_ID = "G-88NZJ95JMR"          # Google Analytics 4, Mess-ID, z. B. "G-ABC123XYZ"
 CLARITY_ID = "zwo60gb054"      # Microsoft Clarity, Projekt-ID, z. B. "abcd1234ef"
 TRACKING = bool(GOOGLE_ADS_ID or GA4_ID or CLARITY_ID)
-ASSET_VERSION = "20261222-4"  # bei jeder Design- oder Script-Änderung erhöhen
+ASSET_VERSION = "20261222-7"  # bei jeder Design- oder Script-Änderung erhöhen
 
 ORG = {
     "@type": ["RealEstateAgent", "LocalBusiness"],
@@ -617,7 +617,6 @@ def sell_form(lp=False):
         def chips(name, items, cls=""):
             return f'<div class="chips{cls}" role="radiogroup">' + "".join(
                 f'<label class="chip"><input type="radio" name="{name}" value="{esc(v)}"><span>{l}</span></label>' for v, l in items) + '</div>'
-        energie = chips("energie", [(k, f'<i class="ek ek-{k.replace("+", "p").lower()}"></i>{k}') for k in ["A+", "A", "B", "C", "D", "E", "F", "G", "H"]] + [("Weiß ich nicht", "Weiß ich nicht")], " chips-ek")
         return f'''<form data-clarity-mask="True" class="panel lp-panel" id="bewertung-form" method="post" action="/anfrage.php" data-steps novalidate>
 <input type="hidden" name="typ" value="verkauf">
 {HIDDEN.format(p=p)}
@@ -648,8 +647,6 @@ def sell_form(lp=False):
 <legend>3. Zustand und Nutzung</legend>
 <div class="field"><p class="label">Zustand</p>{chips("zustand", [("Neuwertig oder frisch saniert", "Neuwertig"), ("Gepflegt", "Gepflegt"), ("Renovierungsbedürftig", "Renovierungsbedürftig")])}</div>
 <div class="field"><p class="label">Nutzung</p>{chips("nutzung", [("Selbst bewohnt", "Selbst bewohnt"), ("Vermietet", "Vermietet"), ("Leerstehend", "Leerstehend")])}</div>
-<div class="field"><p class="label">Energieeffizienzklasse <span>laut Energieausweis</span></p>{energie}</div>
-<div class="field"><label for="v-extras">Besonderheiten <span>optional</span></label><input id="v-extras" name="besonderheiten" type="text" placeholder="z. B. Balkon, Aufzug, Stuck, Stellplatz"></div>
 {stepnav(label=nxt)}
 </fieldset>
 
@@ -1362,7 +1359,7 @@ def page_ads():
 <p><strong>Matthias Buchert</strong><span>Ihr Makler in Berlin-Mitte</span><em>„Ich bewerte Ihre Wohnung persönlich und melde mich direkt bei Ihnen.“</em></p>
 </div>
 </div>
-<div class="lp-form">{sell_form(True)}</div>
+<div class="lp-form"><p class="lp-stars"><span class="lp-stars-i" aria-hidden="true">★★★★★</span> <strong>5,0</strong> auf Google</p>{sell_form(True)}</div>
 </div>
 </section>
 

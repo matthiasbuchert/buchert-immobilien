@@ -380,7 +380,8 @@ textarea{resize:vertical;min-height:96px;line-height:1.5}
 @keyframes rv-fill{to{transform:scaleX(1)}}
 @keyframes rv-float{50%{transform:translateY(-10px)}}
 @media (max-width:860px){
-  .rv-grid{grid-template-columns:1fr;gap:28px}
+  .rv-grid{grid-template-columns:minmax(0,1fr);gap:28px}
+  .rv-dot{flex:0 1 56px;width:auto;min-width:0}
   .rv-score strong{font-size:52px}
   .rv-mark{font-size:160px;top:-30px}
   .rv-stage{padding-top:44px}
@@ -417,6 +418,8 @@ h3{font-weight:500;letter-spacing:-.01em}
 @media (prefers-reduced-motion:reduce){.js .mk-tile{opacity:1;transform:none;transition:none}}
 .mk-unit{font-size:.42em;letter-spacing:0;margin-left:.25em;font-weight:400;vertical-align:.9em}
 .mk-grid{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
+.mk{padding:72px 0}
+@media (max-width:860px){.mk-grid{grid-template-columns:minmax(0,1fr)}.mk{padding:56px 0}}
 .mk-range{display:flex;flex-direction:column;gap:4px}
 .mk-main .mk-range{font-size:clamp(40px,4.6vw,68px)}
 .mk-kiez{font-family:var(--serif);font-weight:300;font-size:clamp(22px,2.2vw,30px);line-height:1.35;letter-spacing:-.015em;max-width:900px;margin:0 0 24px;padding-bottom:40px;border-bottom:1px solid var(--line)}
@@ -1067,3 +1070,21 @@ body.home main>section.lp-flow{position:relative;z-index:1}
 .cc-opt input{width:18px;height:18px;margin:2px 0 0;flex:none;accent-color:var(--accent)}
 .cc-opt strong{display:block;font-weight:600}
 .cc-box .cc-open{font:inherit;min-height:0;color:inherit;vertical-align:baseline}
+/* Landingpage v4: Sterne am Formular, Handy-Einstieg kompakter */
+.lp-stars{display:flex;align-items:center;justify-content:center;gap:6px;margin:0;font-size:15px;color:#fff}
+.lp-stars-i{color:var(--accent);letter-spacing:2px;font-size:17px}
+.lp-stars strong{font-weight:600}
+@media (max-width:860px){
+ body.lp .lp-who{display:none}
+ body.lp .lp-more .lp-me{display:flex}
+ .lp-stars{justify-content:flex-start}
+}
+@media (max-width:600px){
+ body.lp main>section:first-child .section{padding-top:20px}
+ body.lp .lp-grid{row-gap:14px}
+ body.lp .lp-intro{gap:10px!important}
+ body.lp .lp-intro .eyebrow{display:none}
+ body.lp .lp-intro h1{font-size:30px!important;line-height:1.1}
+ body.lp .lp-sub{font-size:16.5px}
+ body.lp .lp-form{gap:10px}
+}
