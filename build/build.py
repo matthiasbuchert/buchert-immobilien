@@ -68,6 +68,12 @@ def crumbs_schema(items):
 
 def head(title, desc, path, extra_schema=(), robots="index,follow"):
     url = DOMAIN + path
+    # Vorschau beim Teilen auf X, nur für Seiten, die in die Google-Suche sollen
+    x_card = "" if robots.startswith("noindex") else f'''
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{esc(title)}">
+<meta name="twitter:description" content="{esc(desc)}">
+<meta name="twitter:image" content="{DOMAIN}/assets/img/og-buchert-immobilien.jpg">'''
     return f'''<!doctype html>
 <html lang="de">
 <head>
@@ -83,7 +89,7 @@ def head(title, desc, path, extra_schema=(), robots="index,follow"):
 <meta property="og:title" content="{esc(title)}">
 <meta property="og:description" content="{esc(desc)}">
 <meta property="og:url" content="{url}">
-<meta property="og:image" content="{DOMAIN}/assets/img/og-buchert-immobilien.jpg">
+<meta property="og:image" content="{DOMAIN}/assets/img/og-buchert-immobilien.jpg">{x_card}
 <meta name="theme-color" content="#000000">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/assets/fonts/geist-sans-latin-300-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -542,7 +548,7 @@ LEITFADEN_POPUP = f'''<div class="bi-lg-overlay" id="bi-lg" role="dialog" aria-m
 # ---------- Startseite ----------
 def page_home():
     out = head("Buchert Immobilien – Der Mitte-Makler | Immobilienmakler Berlin-Mitte",
-               "Matthias Buchert, Immobilienmakler in Berlin-Mitte. Wohnung verkaufen oder kaufen in Berlin-Mitte.",
+               "Matthias Buchert, Ihr Immobilienmakler in Berlin-Mitte. Wohnung kostenlos bewerten lassen, verkaufen oder kaufen. Über 15 Jahre Erfahrung im Verkauf.",
                "/")
     out = out.replace('<body>', '<body class="home">', 1)
     out += '''<div class="bgvideo" aria-hidden="true">
@@ -964,7 +970,7 @@ def page_buy():
     path = "/kaufen/"
     url = DOMAIN + path
     out = head("Wohnung kaufen in Berlin-Mitte | Buchert Immobilien",
-               "Suchprofil anlegen und passende Eigentumswohnungen in Berlin direkt erhalten. Mit Kaufnebenkosten-Rechner für Berlin.",
+               "Wohnung kaufen in Berlin-Mitte: Suchprofil anlegen und passende Angebote direkt erhalten, teilweise schon vor dem Onlinegang. Mit Kaufnebenkosten-Rechner.",
                path, [faq_schema(url, FAQ_BUY), crumbs_schema([("Startseite", "/"), ("Kaufen", path)])])
     out = photo_body(out)
     out += header("kaufen")
@@ -1048,8 +1054,8 @@ DIST = {
         "path": "/wohnung-verkaufen-berlin-mitte/",
         "name": "Berlin-Mitte",
         "short": "Mitte",
-        "title": "Immobilienmakler Berlin-Mitte: Marktbericht & Wohnung verkaufen | Buchert Immobilien",
-        "desc": "Matthias Buchert, Der Mitte-Makler: lebt und arbeitet in Berlin-Mitte. Marktbericht Mitte mit Kaufpreisen 2021 bis 2025, kostenlose Wohnungsbewertung und Begleitung bis zum Notar.",
+        "title": "Immobilienmakler Berlin-Mitte: Marktbericht & Wohnung verkaufen",
+        "desc": "Matthias Buchert, Makler in Berlin-Mitte: Marktbericht mit Kaufpreisen 2021 bis 2025, kostenlose Wohnungsbewertung und Begleitung bis zum Notar.",
         "lead": "Mitte ist mein Lebensmittelpunkt und unser einziges Arbeitsgebiet. Wir bewerten Ihre Wohnung auf Basis tatsächlicher Verkäufe in Ihrer Nachbarschaft und begleiten den Verkauf bis zur Schlüsselübergabe.",
         "kieze": "Spandauer Vorstadt, Rosenthaler Vorstadt, Friedrich-Wilhelm-Stadt und die Gegend um den Arkonaplatz",
         "points": [
@@ -1488,7 +1494,7 @@ def page_rechner():
         ("Welche Miete kann ich in Mitte verlangen?", "In Berlin gilt die Mietpreisbremse. Die zulässige Miete richtet sich meist nach dem Mietspiegel plus höchstens zehn Prozent, mit Ausnahmen etwa bei Neubau oder umfassender Modernisierung. Setzen Sie im Rechner lieber eine vorsichtige Miete an."),
         ("Wie genau ist der Rechner?", "Er zeigt die Größenordnung und welche Stellschrauben zählen. Steuern, Finanzierung und Marktwert sind vereinfacht. Für eine verlässliche Entscheidung brauchen Sie einen echten Marktwert und im Zweifel Ihren Steuerberater."),
     ]
-    out = head("Verkaufen oder vermieten? Rechner für Ihre Wohnung in Berlin | Buchert Immobilien",
+    out = head("Verkaufen oder vermieten? Rechner für Ihre Wohnung in Berlin",
                "Wohnung verkaufen oder vermieten? Der kostenlose Rechner vergleicht beides mit Miete, Kosten, Kredit, Steuern und Wertentwicklung. Vom Makler aus Berlin-Mitte.",
                path, [faq_schema(url, faq), crumbs_schema([("Startseite", "/"), ("Verkaufen", "/verkaufen/"), ("Verkaufen oder vermieten", path)])])
     out += header("verkaufen")
