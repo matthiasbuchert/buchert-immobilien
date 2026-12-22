@@ -16,7 +16,7 @@ ADS_PATH = "/wohnung-bewerten-mitte/"
 GA4_ID = "G-88NZJ95JMR"          # Google Analytics 4, Mess-ID, z. B. "G-ABC123XYZ"
 CLARITY_ID = "zwo60gb054"      # Microsoft Clarity, Projekt-ID, z. B. "abcd1234ef"
 TRACKING = bool(GOOGLE_ADS_ID or GA4_ID or CLARITY_ID)
-ASSET_VERSION = "20261222-7"  # bei jeder Design- oder Script-Änderung erhöhen
+ASSET_VERSION = "20261222-8"  # bei jeder Design- oder Script-Änderung erhöhen
 
 ORG = {
     "@type": ["RealEstateAgent", "LocalBusiness"],
@@ -1139,6 +1139,7 @@ def page_thanks():
 <form data-clarity-mask="True" class="panel" id="rueckruf-form" method="post" action="/anfrage.php" data-callback novalidate>
 <input type="hidden" name="typ" value="rueckruf">
 <input type="hidden" name="ref" value="">
+<input type="hidden" name="name" value="">
 {HIDDEN.format(p="r")}
 <div class="panel-head"><h3>Wann passt Ihnen unser Rückruf?</h3></div>
 <div class="errors" role="alert" data-errors hidden></div>
@@ -1153,6 +1154,7 @@ def page_thanks():
 </fieldset>
 <div class="field" data-exact hidden><label for="r-zeit">Uhrzeit</label><input id="r-zeit" name="uhrzeit" type="time" min="08:00" max="20:00" step="900">
 <button class="linkbtn" type="button" data-toggle-exact style="color:var(--ink);align-self:flex-start">Zurück zu Vormittag oder Nachmittag</button></div>
+<div class="field" data-callback-mail><label for="r-email">E-Mail-Adresse * <span>für die Terminbestätigung</span></label><input id="r-email" name="email" type="email" autocomplete="email" placeholder="name@beispiel.de" required></div>
 <button class="btn" type="submit">Rückruftermin festlegen &gt;&gt;</button>
 <p class="note">Montag bis Samstag, 8 bis 20 Uhr. Die Bestätigung erhalten Sie per E-Mail.</p>
 </form>
@@ -1267,7 +1269,7 @@ def page_privacy():
 <p>Wenn Sie ein Formular absenden, verarbeite ich Ihre Angaben zur Wohnung oder zu Ihrer Suche sowie Name, E-Mail-Adresse, Telefonnummer und gegebenenfalls Ihren Wunschtermin für einen Rückruf. Zweck ist die Erstellung der Bewertung, die Zusendung passender Angebote und die Kontaktaufnahme dazu. Rechtsgrundlage ist Ihre Einwilligung nach Art. 6 Abs. 1 lit. a DSGVO sowie die Durchführung vorvertraglicher Maßnahmen nach Art. 6 Abs. 1 lit. b DSGVO.</p>
 <p>Mit dem Formular wird außerdem übermittelt, über welche Seite und gegebenenfalls über welche Anzeige oder Kampagne Sie auf die Website gekommen sind. Diese Angabe stammt aus der aufgerufenen Webadresse, dafür werden keine Cookies gesetzt.</p>
 <p>Die Formulardaten werden nicht auf dem Webserver gespeichert, sondern per E-Mail an mein Geschäftspostfach übermittelt. Dieses Postfach wird mir im Rahmen meiner Kooperation von der Evernest GmbH bereitgestellt und über Google Workspace (Google Ireland Limited) betrieben. Google verarbeitet die Daten dabei als Dienstleister. Zur Zusammenarbeit mit Evernest siehe Abschnitt 4a. Eine Übermittlung in Drittländer kann im Rahmen von Google Workspace nicht ausgeschlossen werden; sie erfolgt auf Grundlage geeigneter Garantien, insbesondere des EU-US Data Privacy Framework beziehungsweise der Standardvertragsklauseln der EU-Kommission.</p>
-<p>Sie erhalten eine Bestätigung Ihrer Anfrage per E-Mail. Ich speichere Ihre Angaben, bis Ihre Anfrage abgeschlossen ist oder Sie Ihre Einwilligung widerrufen, soweit keine gesetzlichen Aufbewahrungspflichten bestehen.</p>
+<p>Sie erhalten eine Bestätigung Ihrer Anfrage per E-Mail. Damit Sie Name und E-Mail-Adresse für einen Rückruftermin nicht erneut eingeben müssen, merkt sich Ihr Browser beides, bis Sie den Tab schließen. Ich speichere Ihre Angaben, bis Ihre Anfrage abgeschlossen ist oder Sie Ihre Einwilligung widerrufen, soweit keine gesetzlichen Aufbewahrungspflichten bestehen.</p>
 <h2 id="evernest">4a. Zusammenarbeit mit der Evernest GmbH</h2>
 <p>Ich bin als selbstständiger Immobilienmakler Kooperationspartner der Evernest GmbH, Mönkedamm 9–11, 20457 Hamburg. Damit ich Ihre Anfrage bearbeiten und Sie bei Bewertung, Kauf oder Verkauf betreuen kann, erfasse ich Ihre Angaben im Kundenverwaltungssystem (CRM) der Evernest GmbH. Dort sind sie auch für die Evernest GmbH zugänglich, die Sie im Zusammenhang mit Ihrer Anfrage ebenfalls per E-Mail oder Telefon kontaktieren kann.</p>
 <p>Rechtsgrundlage ist Ihre Einwilligung nach Art. 6 Abs. 1 lit. a DSGVO sowie die Durchführung vorvertraglicher Maßnahmen nach Art. 6 Abs. 1 lit. b DSGVO. Für die Verarbeitung in ihrem eigenen Verantwortungsbereich ist die Evernest GmbH selbst verantwortlich. Näheres finden Sie in deren <a href="https://www.evernest.com/de/datenschutz/" rel="noopener">Datenschutzhinweisen</a>. Sie können Ihre Einwilligung jederzeit widerrufen und einer Kontaktaufnahme durch die Evernest GmbH widersprechen. Eine kurze Nachricht an mich genügt, ich gebe sie weiter.</p>
