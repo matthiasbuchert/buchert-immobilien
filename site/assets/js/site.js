@@ -421,6 +421,27 @@
       }
     }
     if (seg) seg.addEventListener("change", syncSeg);
+
+    // Vermietete Wohnung: Kaltmiete und Hausgeld abfragen
+    var miete = form.querySelector("[data-miete]");
+    function syncMiete() {
+      if (!miete) return;
+      var sel = form.querySelector('select[name="nutzung"]') || form.querySelector('input[name="nutzung"]:checked');
+      var an = !!sel && sel.value === "Vermietet";
+      miete.classList.toggle("open", an);
+      miete.querySelectorAll("input").forEach(function (i) {
+        i.disabled = !an; i.required = an && i.hasAttribute("data-miete-pflicht");
+        if (!an) i.classList.remove("is-bad");
+      });
+    }
+    if (miete) {
+      if (new URLSearchParams(location.search).get("nutzung") === "vermietet") {
+        var vs = form.querySelector('select[name="nutzung"]'), vr = form.querySelector('input[name="nutzung"][value="Vermietet"]');
+        if (vs) vs.value = "Vermietet"; else if (vr) vr.checked = true;
+      }
+      form.addEventListener("change", function (e) { if (e.target.name === "nutzung") syncMiete(); });
+      syncMiete();
+    }
     form.addEventListener("input", function (e) { if (e.target.classList.contains("is-bad")) e.target.classList.remove("is-bad"); });
 
     form.addEventListener("click", function (e) {
@@ -591,5 +612,37 @@
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll);
     onScroll();
+  }
+
+  // ---------- Vermietete Wohnung: Preisvergleich und Zeitleiste laufen mit dem Scrollen ----------
+  var vm = document.querySelector("[data-vm]"), vmTl = document.querySelector("[data-vm-tl]");
+  if (vm || vmTl) {
+    var ruhig = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var clamp = function (x) { return Math.max(0, Math.min(1, x)); };
+    var sanft = function (x) { return 1 - Math.pow(1 - x, 3); };
+    var tausend = function (n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "."); };
+    var teile = vm ? ["a", "b", "c"].map(function (k) { var el = vm.querySelector('[data-vm-n="' + k + '"]'); return { k: k, el: el, end: parseInt(el.getAttribute("data-end"), 10) }; }) : [];
+    var warte = false;
+    var male = function () {
+      warte = false;
+      var vh = window.innerHeight;
+      if (vm) {
+        var r = vm.getBoundingClientRect(), p = clamp((vh * 0.2 - r.top) / (r.height - vh * 0.9));
+        var w = { a: sanft(clamp(p / 0.36)), b: sanft(clamp((p - 0.32) / 0.34)), c: sanft(clamp((p - 0.66) / 0.26)) };
+        teile.forEach(function (t) { vm.style.setProperty("--" + t.k, w[t.k].toFixed(4)); t.el.textContent = tausend(Math.round(t.end * w[t.k])); });
+      }
+      if (vmTl) {
+        var tr = vmTl.getBoundingClientRect();
+        vmTl.style.setProperty("--p", clamp((vh * 0.7 - tr.top) / tr.height).toFixed(3));
+        vmTl.querySelectorAll("li").forEach(function (li) { li.classList.toggle("on", li.getBoundingClientRect().top + 22 < vh * 0.72); });
+      }
+    };
+    if (ruhig) { if (vmTl) vmTl.querySelectorAll("li").forEach(function (li) { li.classList.add("on"); }); }
+    else {
+      var plane = function () { if (!warte) { warte = true; requestAnimationFrame(male); } };
+      window.addEventListener("scroll", plane, { passive: true });
+      window.addEventListener("resize", plane);
+      male();
+    }
   }
 })();

@@ -116,12 +116,19 @@ if ($typ === 'verkauf') {
         $kontaktAdr = $adresse . ' (gleich Wohnungsadresse)';
     }
     $w = fn(string $k) => field($k) !== '' ? field($k) : '–';
+    // Zusatzangaben nur bei vermieteten Wohnungen
+    $miete = '';
+    if (field('nutzung') === 'Vermietet') {
+        $m = fn(string $k) => field($k, 20) !== '' ? field($k, 20) : '–';
+        $miete = "\n\nVERMIETUNG\nNettokaltmiete: " . $m('kaltmiete') . " € / Monat\nHausgeld: " . $m('hausgeld') . " € / Monat"
+            . "\nDavon nicht umlagefähig: " . $m('nicht_umlagefaehig') . " € / Monat\nVermietet seit: " . $m('vermietet_seit');
+    }
     $betreff = "Neue Bewertungsanfrage $ref: $adresse";
     $text = "Neue Bewertungsanfrage über buchert-immobilien.de\nReferenz: $ref\nEingang: $zeitpunkt\n\n"
         . "WOHNUNG\nAdresse: $adresse\nEtage: " . $w('etage') . "\nWohnfläche: " . field('flaeche', 20) . " m²\nZimmer: " . field('zimmer', 20)
         . "\nBaujahr: " . $w('baujahr') . "\nZustand: " . $w('zustand') . "\nNutzung: " . $w('nutzung')
         . "\nEnergieeffizienzklasse: " . $w('energie')
-        . "\nBesonderheiten: " . $w('besonderheiten') . "\nVerkaufszeitpunkt: " . $w('zeitpunkt') . "\n\n"
+        . "\nBesonderheiten: " . $w('besonderheiten') . "\nVerkaufszeitpunkt: " . $w('zeitpunkt') . $miete . "\n\n"
         . "KONTAKT\nName: $name\nE-Mail: $email\nTelefon: $tel\n" . ($kontaktAdr !== '' ? "Kontaktadresse: $kontaktAdr\n" : '') . "Einwilligung zur Kontaktaufnahme: ja\n";
     $kundeBetreff = 'Ihre Bewertungsanfrage bei Buchert Immobilien';
     $kundeText = "Guten Tag $name,\n\nvielen Dank für Ihre Bewertungsanfrage für die Wohnung $adresse. Ich melde mich persönlich bei Ihnen, um offene Details zu klären. Ihre Bewertung erhalten Sie innerhalb von 24 Stunden.\n\n";
