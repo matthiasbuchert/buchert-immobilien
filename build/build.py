@@ -1190,8 +1190,8 @@ def page_vermietet():
 <div class="stack vm-recht-k" style="gap:20px">
 <p class="eyebrow">Mietrecht I Das sollten Sie vorher wissen</p>
 <h2 id="recht-h">Was für Ihre Mieter gilt</h2>
-<p class="lead">Diese drei Punkte entscheiden oft darüber, wer Ihre Wohnung kauft. Wir klären sie vor dem ersten Inserat.</p>
-<p class="note">Stand: {MARKT_STAND}. Allgemeine Informationen ohne Gewähr, keine Rechts- oder Steuerberatung. Bitte lassen Sie Ihren Fall von einem Anwalt oder Steuerberater prüfen.</p>
+<p class="lead">Diese drei Punkte entscheiden oft darüber, wer Ihre Wohnung kauft. Lassen Sie sie am besten vor dem ersten Inserat anwaltlich klären.</p>
+<p class="note">Stand: {MARKT_STAND}. Bitte beachten Sie den <a href="#hinweis">Hinweis am Ende der Seite</a>.</p>
 </div>
 <ol class="lp-tl" data-vm-tl>{recht}</ol>
 </div>
@@ -1263,6 +1263,14 @@ def page_vermietet():
 
 <section class="cta vm-cta" id="vm-cta" aria-label="Bewertung anfordern">
 <div class="wrap"><h2>Was ist Ihre vermietete Wohnung heute wert?</h2><a class="btn btn-light" href="{VERMIETET_FORM}">Wohnung bewerten &gt;&gt;</a></div>
+</section>
+
+<section class="section" id="hinweis" aria-labelledby="hinweis-h">
+<div class="wrap stack" style="gap:12px;padding-bottom:56px">
+<h2 id="hinweis-h" style="font-size:22px;font-weight:500">Keine Rechts- oder Steuerberatung</h2>
+<p style="max-width:820px;font-size:16px;line-height:1.6">Die Informationen auf dieser Seite sind allgemeiner Art und dienen einer ersten Orientierung (Stand: {MARKT_STAND}). Sie berücksichtigen nicht Ihren Einzelfall und ersetzen keine rechtliche oder steuerliche Beratung. Als Immobilienmakler beraten wir nicht zu Rechts- und Steuerfragen.</p>
+<p style="max-width:820px;font-size:16px;line-height:1.6">Bitte klären Sie rechtliche Fragen, zum Beispiel zu Mietvertrag, Kündigung oder Vorkaufsrecht, immer mit einer Rechtsanwältin oder einem Rechtsanwalt, bevor Sie eine Entscheidung treffen. Für steuerliche Fragen wenden Sie sich bitte an eine Steuerberatung.</p>
+</div>
 </section>
 '''
     out += FOOTER
