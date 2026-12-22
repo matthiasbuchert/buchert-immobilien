@@ -170,6 +170,7 @@ FOOTER = f'''</main>
 <nav aria-label="Rechtliches und Bezirke">
 <a href="/verkaufen-oder-vermieten/">Verkaufen oder vermieten?</a>
 <a href="/wohnung-verkaufen-berlin-mitte/">Mitte</a>
+<a href="/vermietete-wohnung-verkaufen/">Vermietete Wohnung verkaufen</a>
 <a href="/impressum/">Impressum</a>
 <a href="/datenschutz/">Datenschutz</a>
 {'<button type="button" class="linkbtn cc-open" data-cc-open>Cookie-Einstellungen</button>' if TRACKING else ''}
@@ -584,7 +585,7 @@ FAQ_SELL = [
     ("Was kostet die Bewertung?", "Nichts. Sie ist kostenlos und unverbindlich."),
     ("Wer bekommt meine Daten?", "Ihre Anfrage bearbeite ich persönlich. Sie wird an mein Geschäftspostfach übermittelt. Einzelheiten stehen in der Datenschutzerklärung."),
     ("Welche Unterlagen brauche ich für den Verkauf?", "In der Regel Grundbuchauszug, Teilungserklärung, Energieausweis, Wirtschaftspläne, Hausgeldabrechnungen und die letzten Protokolle der Eigentümerversammlung. Fehlendes beschaffen wir."),
-    ("Kann ich eine vermietete Wohnung verkaufen?", "Ja. Der Mietvertrag geht auf den Käufer über. Das spricht vor allem Kapitalanleger an und beeinflusst Preis und Vermarktung."),
+    ("Kann ich eine vermietete Wohnung verkaufen?", "Ja. Der Mietvertrag geht auf den Käufer über. Das spricht vor allem Kapitalanleger an und beeinflusst Preis und Vermarktung. Mehr dazu: [Vermietete Wohnung verkaufen](/vermietete-wohnung-verkaufen/)"),
     ("Was kostet mich ein Makler?", "Beim Verkauf von Wohnungen an Privatkäufer teilen sich Käufer und Verkäufer die Provision in der Regel zu gleichen Teilen. Die genaue Höhe vereinbaren wir vor Beginn der Vermarktung schriftlich."),
     ("Muss ich auf den Gewinn Steuern zahlen?", "Wurde die Wohnung innerhalb von zehn Jahren nach dem Kauf verkauft und nicht selbst genutzt, kann der Gewinn steuerpflichtig sein. Bei Eigennutzung gelten Ausnahmen. Lassen Sie den Einzelfall von Ihrem Steuerberater prüfen."),
 ]
@@ -608,6 +609,20 @@ def areas_html():
 def photo_body(out):
     """Fester Hintergrund (Dächer in Mitte) für Verkaufen und Kaufen."""
     return out.replace("<body>", '<body class="photo">\n<div class="bgphoto" aria-hidden="true"></div>', 1)
+
+
+def miete_felder(p):
+    """Zusatzfelder im Bewertungsformular, sichtbar sobald „Vermietet“ gewählt ist (site.js, data-miete)."""
+    def f(name, label, ph, extra="", hint=""):
+        h = f' <span>{hint}</span>' if hint else ""
+        return f'<div class="field"><label for="{p}-{name}">{label}{h}</label><input id="{p}-{name}" name="{name}" type="text" inputmode="decimal" placeholder="{ph}" maxlength="20"{extra}></div>'
+    pflicht = " data-miete-pflicht"
+    return f'''<div class="reveal-field miete-box" data-miete><div>
+<p class="miete-h">Angaben zur Vermietung</p>
+<div class="row2">{f("kaltmiete", "Nettokaltmiete im Monat in € *", "z. B. 950", pflicht)}{f("hausgeld", "Hausgeld im Monat in € *", "z. B. 320", pflicht)}</div>
+<div class="row2">{f("nicht_umlagefaehig", "Davon nicht umlagefähig in €", "z. B. 110")}{f("vermietet_seit", "Vermietet seit (Jahr)", "z. B. 2016")}</div>
+<p class="note">Ungefähre Werte genügen. Das Hausgeld steht in Ihrem Wirtschaftsplan.</p>
+</div></div>'''
 
 
 def sell_form(lp=False):
@@ -647,6 +662,7 @@ def sell_form(lp=False):
 <legend>3. Zustand und Nutzung</legend>
 <div class="field"><p class="label">Zustand</p>{chips("zustand", [("Neuwertig oder frisch saniert", "Neuwertig"), ("Gepflegt", "Gepflegt"), ("Renovierungsbedürftig", "Renovierungsbedürftig")])}</div>
 <div class="field"><p class="label">Nutzung</p>{chips("nutzung", [("Selbst bewohnt", "Selbst bewohnt"), ("Vermietet", "Vermietet"), ("Leerstehend", "Leerstehend")])}</div>
+{miete_felder(p)}
 {stepnav(label=nxt)}
 </fieldset>
 
@@ -698,6 +714,7 @@ def sell_form(lp=False):
 <legend>3. Zustand und Nutzung</legend>
 <div class="field"><label for="v-zustand">Zustand</label><select id="v-zustand" name="zustand"><option>Neuwertig oder frisch saniert</option><option>Gepflegt</option><option>Renovierungsbedürftig</option></select></div>
 <div class="field"><label for="v-nutzung">Nutzung</label><select id="v-nutzung" name="nutzung"><option>Selbst bewohnt</option><option>Vermietet</option><option>Leerstehend</option></select></div>
+{miete_felder(p)}
 <div class="field"><label for="v-extras">Besonderheiten (optional)</label><input id="v-extras" name="besonderheiten" type="text" placeholder="z. B. Balkon, Aufzug, Stuck, Stellplatz"></div>
 {stepnav()}
 </fieldset>
@@ -1063,7 +1080,7 @@ DIST = {
         "faq": [
             ("Was kostet eine Eigentumswohnung in Berlin-Mitte pro Quadratmeter?", "2025 lag der mittlere Kaufpreis für Eigentumswohnungen im Ortsteil Mitte bei 9.374 €/m² Wohnfläche, bei 779 Verkäufen. Das ist das höchste Preisniveau Berlins. Bezugsfreie Altbauwohnungen (bis Baujahr 1919) wurden in der Berliner Innenstadt zwischen 4.346 und 7.920 €/m² verkauft. Quelle: Gutachterausschuss für Grundstückswerte in Berlin, Immobilienmarktbericht 2025/2026. Für Ihre Wohnung erstellen wir eine eigene Bewertung."),
             ("Wie hat sich der Wohnungsmarkt in Mitte seit 2021 entwickelt?", "Nach einem Hoch 2022 mit 7.446 €/m² sanken mit der Zinswende die Verkaufszahlen deutlich, von 662 Verkäufen 2021 auf 391 im Jahr 2023. Die Preise gaben nur leicht nach. 2025 belebte sich der Markt: 779 Verkäufe und ein mittlerer Kaufpreis von 9.374 €/m². Quelle: Gutachterausschuss für Grundstückswerte in Berlin."),
-            ("Verkauft sich eine Wohnung in Mitte vermietet oder bezugsfrei besser?", "Bezugsfrei erzielt in der Regel deutlich mehr. Bei Altbauwohnungen in der Berliner Innenstadt lag der mittlere Kaufpreis 2025 bezugsfrei bei 6.082 €/m², vermietet bei 4.270 €/m². Ob sich ein Verkauf erst nach Auszug lohnt, prüfen wir mit Ihnen im Einzelfall."),
+            ("Verkauft sich eine Wohnung in Mitte vermietet oder bezugsfrei besser?", "Bezugsfrei erzielt in der Regel deutlich mehr. Bei Altbauwohnungen in der Berliner Innenstadt lag der mittlere Kaufpreis 2025 bezugsfrei bei 6.082 €/m², vermietet bei 4.270 €/m². Ob sich ein Verkauf erst nach Auszug lohnt, prüfen wir mit Ihnen im Einzelfall. Mehr dazu: [Vermietete Wohnung verkaufen](/vermietete-wohnung-verkaufen/)"),
             ("Wie lange dauert der Verkauf einer Wohnung in Mitte?", "Das hängt vor allem vom Angebotspreis ab. Mit einem Preis auf Marktniveau ist eine Vermarktung in wenigen Monaten realistisch. Ein zu hoher Einstiegspreis verlängert die Vermarktung meist deutlich."),
             ("Lohnt sich eine Renovierung vor dem Verkauf?", "Oft nicht im großen Stil. Kleine Maßnahmen wie Streichen, Reparaturen und gutes Licht für die Fotos lohnen sich fast immer. Größere Investitionen prüfen wir vorab mit Ihnen."),
             ("Warum ein Makler, der selbst in Mitte lebt?", "Weil der Preis einer Wohnung in Mitte oft an Details hängt, die man nur vor Ort kennt: ruhige oder laute Straßenseite, Vorderhaus oder Hinterhof, der Zustand des Hauses und die Pläne der Eigentümergemeinschaft. Matthias Buchert lebt und arbeitet in Mitte und bewertet jede Wohnung mit diesem Wissen."),
@@ -1118,6 +1135,134 @@ def page_district(key):
 
 <section class="dark cta" aria-label="Bewertung anfordern">
 <div class="wrap"><h2>Was ist Ihre Wohnung in {d["short"]} heute wert?</h2><a class="btn btn-light" href="/verkaufen/#bewertung">Wohnung bewerten &gt;&gt;</a></div>
+</section>
+'''
+    out += FOOTER
+    write(path, out)
+
+
+# ---------- Ratgeber: Vermietete Wohnung verkaufen ----------
+# Rechtsstand Dezember 2026: § 566, § 577, § 577a BGB; Kündigungsschutzklausel-Verordnung Berlin (01.10.2023 bis 30.09.2033).
+VERMIETET_PATH = "/vermietete-wohnung-verkaufen/"
+VERMIETET_FORM = "/verkaufen/?nutzung=vermietet#bewertung"
+VERMIETET_WEGE = [
+    ("Käufer: Kapitalanleger", "Vermietet verkaufen", "Der Mietvertrag läuft unverändert weiter. Käufer achten vor allem auf die Miete, die Rücklagen und den Zustand des Hauses. Sie müssen nicht auf einen Auszug warten."),
+    ("Käufer: Ihr Mieter", "An Ihre Mieter verkaufen", "Wer schon in der Wohnung lebt, kennt sie gut. Ein Gespräch lohnt sich oft, bevor die Wohnung auf den Markt kommt. Wir klären vorab mit Ihnen, welcher Preis realistisch ist."),
+    ("Käufer: Eigennutzer", "Bezugsfrei verkaufen", "Zieht der Mieter selbst aus oder einigen Sie sich freiwillig auf einen Auszug, erreichen Sie auch Eigennutzer. Der Preis liegt dann meist höher, dafür dauert es länger und es können Kosten entstehen."),
+]
+# Mietrecht-Abschnitt und Rechtsfragen erst zeigen, wenn ein Anwalt sie geprüft hat (Matthias, 22.12.2026)
+VERMIETET_RECHT_GEPRUEFT = False
+VERMIETET_RECHT = [
+    ("Der Mietvertrag bleibt bestehen", "Der Käufer übernimmt den Mietvertrag mit allen Rechten und Pflichten (§ 566 BGB). Miete, Kaution und Vereinbarungen gelten weiter. Der Verkauf allein ist kein Kündigungsgrund."),
+    ("Vorkaufsrecht prüfen", "Wurde das Haus erst nach dem Einzug Ihres Mieters in Eigentumswohnungen aufgeteilt, hat er beim ersten Verkauf in der Regel ein Vorkaufsrecht. Nach der vollständigen Mitteilung über den Kaufvertrag hat er zwei Monate Zeit (§§ 577, 469 BGB)."),
+    ("Zehn Jahre Kündigungssperre", "Wurde die Wohnung während des laufenden Mietverhältnisses umgewandelt, können Käufer in Berlin erst zehn Jahre nach dem ersten Verkauf wegen Eigenbedarfs kündigen (§ 577a BGB). Für Eigennutzer ist das oft entscheidend."),
+]
+VERMIETET_UNTERLAGEN = [
+    ("Zur Vermietung", ["Mietvertrag mit Nachträgen", "Aktuelle Miethöhe und letzte Erhöhungen", "Nachweis der Kaution", "Letzte Betriebskostenabrechnungen"]),
+    ("Zur Wohnung", ["Grundbuchauszug", "Teilungserklärung mit Aufteilungsplan", "Grundriss und Wohnfläche", "Energieausweis"]),
+    ("Zum Haus", ["Wirtschaftsplan und Hausgeldabrechnungen", "Stand der Erhaltungsrücklage", "Letzte Protokolle der Eigentümerversammlung"]),
+]
+FAQ_VERMIETET_RECHT = [
+    ("Muss mein Mieter dem Verkauf zustimmen?", "Nein. Sie können Ihre Wohnung ohne Zustimmung des Mieters verkaufen. Besichtigungen müssen Sie aber rechtzeitig ankündigen und abstimmen. Ein offenes Gespräch zu Beginn macht den Ablauf für alle leichter."),
+    ("Kann der Käufer wegen Eigenbedarfs kündigen?", "Das hängt davon ab, wann das Haus aufgeteilt wurde. Geschah das erst nach dem Einzug des Mieters, gilt in Berlin eine Sperrfrist von zehn Jahren ab dem ersten Verkauf. War die Wohnung schon vor dem Einzug eine Eigentumswohnung, gilt diese Sperrfrist nicht. Die übrigen Regeln zum Mieterschutz gelten immer. Lassen Sie den Einzelfall rechtlich prüfen."),
+]
+FAQ_VERMIETET = [
+    ("Wie viel weniger bringt eine vermietete Wohnung?", "Bei Altbauwohnungen in der Berliner Innenstadt lag der mittlere Kaufpreis 2025 vermietet bei 4.270 €/m² und bezugsfrei bei 6.082 €/m². Das sind rund 30 % weniger. Quelle: Gutachterausschuss für Grundstückswerte in Berlin, Immobilienmarktbericht 2025/2026. Für Ihre Wohnung kann der Unterschied kleiner oder größer sein, je nach Miethöhe, Mietvertrag und Lage."),
+    ("Sollte ich warten, bis die Wohnung frei ist?", "Das lässt sich nur mit Zahlen beantworten: möglicher Mehrpreis, Zeit bis zum Auszug, laufende Kosten und Steuern. Eine erste Orientierung gibt unser Rechner [Verkaufen oder vermieten](/verkaufen-oder-vermieten/)."),
+]
+if VERMIETET_RECHT_GEPRUEFT:
+    FAQ_VERMIETET = FAQ_VERMIETET_RECHT + FAQ_VERMIETET
+
+
+def page_vermietet():
+    path, url, m = VERMIETET_PATH, DOMAIN + VERMIETET_PATH, MARKT
+    abschlag = round((1 - m["altbau_vermietet"] / m["altbau_frei"]) * 100)
+    service = {"@type": "Service", "@id": url + "#leistung", "name": "Vermietete Wohnung verkaufen in Berlin-Mitte", "serviceType": "Immobilienvermittlung", "provider": {"@id": DOMAIN + "/#organisation"}, "areaServed": {"@type": "Place", "name": "Berlin-Mitte"}, "url": url}
+    out = head("Vermietete Wohnung verkaufen in Berlin-Mitte | Buchert Immobilien", "Vermietete Wohnung in Berlin-Mitte verkaufen: Was sie wert ist, " + ("was für Ihre Mieter gilt" if VERMIETET_RECHT_GEPRUEFT else "welche Wege es gibt") + " und welche Unterlagen Sie brauchen. Mit kostenloser Bewertung.", path,
+               [service, faq_schema(url, FAQ_VERMIETET), crumbs_schema([("Startseite", "/"), ("Verkaufen", "/verkaufen/"), ("Vermietete Wohnung verkaufen", path)])])
+    out = photo_body(out).replace('<body class="photo">', '<body class="photo vm">', 1)
+    out += header("verkaufen")
+    wege = "".join(f'<li class="vm-weg" data-reveal style="--i:{i}"><span class="vm-nr" aria-hidden="true">{i + 1}</span><p class="vm-tag">{k}</p><h3>{t}</h3><p>{x}</p></li>' for i, (k, t, x) in enumerate(VERMIETET_WEGE))
+    recht = "".join(f'<li><span class="lp-tl-dot">{i + 1}</span><div><h3>{t}</h3><p>{x}</p></div></li>' for i, (t, x) in enumerate(VERMIETET_RECHT))
+    unterlagen = "".join(f'<div class="vm-liste" data-reveal style="--i:{i}"><h3>{t}</h3><ul>' + "".join(f'<li style="--k:{k}">{x}</li>' for k, x in enumerate(xs)) + '</ul></div>' for i, (t, xs) in enumerate(VERMIETET_UNTERLAGEN))
+    recht_html = f'''<section class="section vm-recht" id="vm-recht" aria-labelledby="recht-h">
+<div class="wrap vm-recht-g">
+<div class="stack vm-recht-k" style="gap:20px">
+<p class="eyebrow">Mietrecht I Das sollten Sie vorher wissen</p>
+<h2 id="recht-h">Was für Ihre Mieter gilt</h2>
+<p class="lead">Diese drei Punkte entscheiden oft darüber, wer Ihre Wohnung kauft. Wir klären sie vor dem ersten Inserat.</p>
+<p class="note">Stand: {MARKT_STAND}. Allgemeine Informationen ohne Gewähr, keine Rechts- oder Steuerberatung. Bitte lassen Sie Ihren Fall von einem Anwalt oder Steuerberater prüfen.</p>
+</div>
+<ol class="lp-tl" data-vm-tl>{recht}</ol>
+</div>
+</section>''' if VERMIETET_RECHT_GEPRUEFT else ""
+    out += f'''<section class="vm-hero" aria-labelledby="h1">
+<div class="wrap vm-hero-in">
+<nav class="breadcrumb" aria-label="Brotkrumen"><a href="/">Startseite</a> / <a href="/verkaufen/">Verkaufen</a> / Vermietet</nav>
+<h1 id="h1">Vermietete Wohnung verkaufen in Berlin-Mitte</h1>
+<div class="rule" aria-hidden="true"></div>
+<p class="vm-lead">Ja, Sie können Ihre Wohnung verkaufen, auch wenn sie vermietet ist. Der Mietvertrag geht auf den Käufer über. Wir sagen Ihnen ehrlich, was die Wohnung vermietet wert ist und ob sich Warten lohnt.</p>
+<a class="btn btn-light" href="{VERMIETET_FORM}">Wohnung kostenlos bewerten &gt;&gt;</a>
+<div class="vm-ich"><picture><source srcset="/assets/img/matthias-buchert.webp" type="image/webp"><img src="/assets/img/matthias-buchert.jpg" width="600" height="750" alt="Matthias Buchert"></picture><p><strong>Matthias Buchert</strong><span>Immobilienmakler in Berlin-Mitte</span></p></div>
+</div>
+</section>
+
+<section class="section vm-wege" id="vm-wege" aria-labelledby="wege-h">
+<div class="wrap stack" style="gap:28px">
+<p class="eyebrow">Verkauf I Ihre Möglichkeiten</p>
+<h2 id="wege-h">Drei Wege, Ihre vermietete Wohnung zu verkaufen</h2>
+<p class="lead">Welcher Weg passt, hängt von Ihrem Mietvertrag, Ihrem Zeitplan und dem Preisunterschied ab.</p>
+<ol class="vm-wege-l">{wege}</ol>
+</div>
+</section>
+
+<section class="vm-wert" id="vm-wert" aria-labelledby="wert-h">
+<div class="vm-scene" data-vm style="--hb:{m["altbau_vermietet"] / m["altbau_frei"]:.4f}">
+<div class="vm-pin"><div class="wrap vm-pin-in">
+<div class="vm-text">
+<p class="eyebrow">Marktwert I Berliner Innenstadt {m["jahr"]}</p>
+<h2 id="wert-h">Was ist meine vermietete Wohnung wert?</h2>
+<p>Vermietete Wohnungen erzielen meist weniger als bezugsfreie. So groß war der Unterschied bei tatsächlich bezahlten Kaufpreisen für Altbauwohnungen bis Baujahr 1919.</p>
+<p class="vm-diff" aria-hidden="true"><strong>−<span data-vm-n="c" data-end="{abschlag}">{abschlag}</span><small>%</small></strong><span>mittlerer Kaufpreis vermietet<br>gegenüber bezugsfrei</span></p>
+</div>
+<p class="vm-sr">Mittlerer Kaufpreis bezugsfrei {eur(m["altbau_frei"])} Euro pro Quadratmeter, vermietet {eur(m["altbau_vermietet"])} Euro pro Quadratmeter, also rund {abschlag} Prozent weniger.</p>
+<div class="vm-chart" aria-hidden="true">
+<div class="vm-col vm-col-a"><p class="vm-zahl"><span data-vm-n="a" data-end="{m["altbau_frei"]}">{eur(m["altbau_frei"])}</span><small>€/m²</small></p><i></i><b>Bezugsfrei</b></div>
+<div class="vm-col vm-col-b"><div class="vm-luecke"></div><p class="vm-zahl"><span data-vm-n="b" data-end="{m["altbau_vermietet"]}">{eur(m["altbau_vermietet"])}</span><small>€/m²</small></p><i></i><b>Vermietet</b></div>
+</div>
+</div></div>
+</div>
+<div class="wrap vm-fazit">
+<p><span class="vm-nur-mobil">Die Zahlen stammen aus tatsächlich bezahlten Kaufpreisen für Altbauwohnungen bis Baujahr 1919.</span> Für Ihre Wohnung kann der Unterschied kleiner oder größer sein. Entscheidend sind die aktuelle Miete, der Mietvertrag, die Lage und der Zustand des Hauses.</p>
+<a class="btn btn-light" href="{VERMIETET_FORM}">Meinen Wert erfahren &gt;&gt;</a>
+<p class="vm-src">Quelle: Gutachterausschuss für Grundstückswerte in Berlin, {m["bericht"]}, S. 67 (Stadtgebiet City, umgewandelte Altbauwohnungen bis 1919, bezugsfrei und vermietet).</p>
+</div>
+</section>
+
+{recht_html}
+
+<section class="section vm-unt" id="vm-unt" aria-labelledby="unt-h">
+<div class="wrap stack" style="gap:28px">
+<h2 id="unt-h">Diese Unterlagen brauchen Sie</h2>
+<p class="lead">Fehlt etwas? Unterlagen von Hausverwaltung und Ämtern fordern wir für Sie an.</p>
+<div class="vm-listen" tabindex="0" role="group" aria-label="Unterlagen">{unterlagen}</div>
+</div>
+</section>
+
+<section class="section" aria-labelledby="warum-h">
+<div class="wrap stack" style="gap:24px;padding-bottom:48px">
+<h2 id="warum-h">Warum mit uns verkaufen?</h2>
+<p class="lead">{INTRO_WIR}</p>
+{values_html(VALUES_SELL)}
+</div>
+</section>
+
+{reviews_html("vm")}
+
+{faq_html(FAQ_VERMIETET, "Häufige Fragen zum Verkauf vermieteter Wohnungen")}
+
+<section class="cta vm-cta" id="vm-cta" aria-label="Bewertung anfordern">
+<div class="wrap"><h2>Was ist Ihre vermietete Wohnung heute wert?</h2><a class="btn btn-light" href="{VERMIETET_FORM}">Wohnung bewerten &gt;&gt;</a></div>
 </section>
 '''
     out += FOOTER
@@ -1415,7 +1560,7 @@ def page_ads():
 # ---------- SEO / KI files ----------
 def seo_files():
     angebote_json()
-    urls = [("/", "1.0"), ("/verkaufen/", "0.9"), ("/kaufen/", "0.7"), ("/wohnung-verkaufen-berlin-mitte/", "0.8"), ("/verkaufen-oder-vermieten/", "0.7"), ("/impressum/", "0.2"), ("/datenschutz/", "0.2")]
+    urls = [("/", "1.0"), ("/verkaufen/", "0.9"), ("/kaufen/", "0.7"), ("/wohnung-verkaufen-berlin-mitte/", "0.8"), ("/verkaufen-oder-vermieten/", "0.7"), (VERMIETET_PATH, "0.8"), ("/impressum/", "0.2"), ("/datenschutz/", "0.2")]
     sm = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join(f"<url><loc>{DOMAIN}{u}</loc><lastmod>{TODAY}</lastmod><priority>{p}</priority></url>\n" for u, p in urls) + "</urlset>\n"
     open(os.path.join(SITE, "sitemap.xml"), "w").write(sm)
     bots = ["*", "Googlebot", "Bingbot", "OAI-SearchBot", "ChatGPT-User", "GPTBot", "PerplexityBot", "ClaudeBot", "Claude-User", "Claude-SearchBot", "Applebot", "Google-Extended"]
@@ -1430,6 +1575,7 @@ Kontakt: Granseer Straße 8, 10435 Berlin · Telefon {PHONE_DISPLAY} · {EMAIL}
 ## Leistungen für Eigentümer
 - [Wohnung verkaufen und kostenlos bewerten]({DOMAIN}/verkaufen/): marktgerechte Bewertung in fünf Schritten, Netto-Rechner, Begleitung bis zum Notar
 - [Immobilienmakler in Berlin-Mitte mit Marktbericht]({DOMAIN}/wohnung-verkaufen-berlin-mitte/): Matthias Buchert lebt und arbeitet in Berlin-Mitte (Spandauer Vorstadt, Rosenthaler Vorstadt, Friedrich-Wilhelm-Stadt)
+- [Vermietete Wohnung verkaufen]({DOMAIN}{VERMIETET_PATH}): Verkaufswege, Preisunterschied zu bezugsfreien Wohnungen, Unterlagen
 
 ## Marktdaten Berlin-Mitte (Eigentumswohnungen, Ortsteil Mitte)
 Quelle: Gutachterausschuss für Grundstückswerte in Berlin, Immobilienmarktberichte
@@ -1651,5 +1797,5 @@ def page_rechner():
 if __name__ == "__main__":
     page_home(); page_sell(); page_buy()
     for k in DIST: page_district(k)
-    page_ads(); page_rechner(); page_thanks(); page_thanks_callback(); page_error(); page_imprint(); page_privacy(); seo_files()
+    page_vermietet(); page_ads(); page_rechner(); page_thanks(); page_thanks_callback(); page_error(); page_imprint(); page_privacy(); seo_files()
     print("ok")
