@@ -16,7 +16,7 @@ ADS_PATH = "/wohnung-bewerten-mitte/"
 GA4_ID = "G-88NZJ95JMR"          # Google Analytics 4, Mess-ID, z. B. "G-ABC123XYZ"
 CLARITY_ID = "zwo60gb054"      # Microsoft Clarity, Projekt-ID, z. B. "abcd1234ef"
 TRACKING = bool(GOOGLE_ADS_ID or GA4_ID or CLARITY_ID)
-ASSET_VERSION = "20261222-11"  # bei jeder Design- oder Script-Änderung erhöhen
+ASSET_VERSION = "20261222-13"  # bei jeder Design- oder Script-Änderung erhöhen
 
 ORG = {
     "@type": ["RealEstateAgent", "LocalBusiness"],
@@ -623,12 +623,13 @@ def photo_body(out):
 
 
 def miete_felder(p):
-    """Zusatzfelder im Bewertungsformular, sichtbar sobald „Vermietet“ gewählt ist (site.js, data-miete)."""
+    """Zusatzfelder auf /verkaufen/, sichtbar nur mit ?nutzung=vermietet, also von der Seite „Vermietete Wohnung“ aus (site.js, data-miete)."""
     def f(name, label, ph, extra="", hint=""):
         h = f' <span>{hint}</span>' if hint else ""
         return f'<div class="field"><label for="{p}-{name}">{label}{h}</label><input id="{p}-{name}" name="{name}" type="text" inputmode="decimal" placeholder="{ph}" maxlength="20"{extra}></div>'
     pflicht = " data-miete-pflicht"
     return f'''<div class="reveal-field miete-box" data-miete><div>
+<input type="hidden" name="nutzung" value="Vermietet" disabled>
 <p class="miete-h">Angaben zur Vermietung</p>
 <div class="row2">{f("kaltmiete", "Nettokaltmiete im Monat in € *", "z. B. 950", pflicht)}{f("hausgeld", "Hausgeld im Monat in € *", "z. B. 320", pflicht)}</div>
 <div class="row2">{f("nicht_umlagefaehig", "Davon nicht umlagefähig in €", "z. B. 110")}{f("vermietet_seit", "Vermietet seit (Jahr)", "z. B. 2016")}</div>
@@ -661,19 +662,16 @@ def sell_form(lp=False):
 {stepnav(label=nxt)}
 </fieldset>
 
-<fieldset class="step" data-title="Größe, Etage und Baujahr">
+<fieldset class="step" data-title="Größe und Baujahr">
 <legend>2. Wohnung</legend>
 <div class="field"><label for="v-flaeche">Wohnfläche in m² *</label><input id="v-flaeche" name="flaeche" type="text" inputmode="numeric" placeholder="z. B. 72" required></div>
-<div class="field"><p class="label">Etage</p>{chips("etage", [("Erdgeschoss", "EG"), ("1. bis 3. OG", "1.–3. OG"), ("4. OG oder höher", "ab 4. OG"), ("Dachgeschoss", "DG")])}</div>
 <div class="field"><p class="label">Baujahr des Hauses</p>{chips("baujahr", [("Altbau bis 1918", "Altbau bis 1918"), ("1919 bis 1949", "1919–1949"), ("1950 bis 1989", "1950–1989"), ("1990 bis 2009", "1990–2009"), ("Ab 2010", "ab 2010"), ("Weiß ich nicht", "Weiß ich nicht")])}</div>
 {stepnav(label=nxt)}
 </fieldset>
 
-<fieldset class="step" data-title="Zustand, Nutzung und Energie">
-<legend>3. Zustand und Nutzung</legend>
+<fieldset class="step" data-title="Zustand der Wohnung" data-autonext>
+<legend>3. Zustand</legend>
 <div class="field"><p class="label">Zustand</p>{chips("zustand", [("Neuwertig oder frisch saniert", "Neuwertig"), ("Gepflegt", "Gepflegt"), ("Renovierungsbedürftig", "Renovierungsbedürftig")])}</div>
-<div class="field"><p class="label">Nutzung</p>{chips("nutzung", [("Selbst bewohnt", "Selbst bewohnt"), ("Vermietet", "Vermietet"), ("Leerstehend", "Leerstehend")])}</div>
-{miete_felder(p)}
 {stepnav(label=nxt)}
 </fieldset>
 
@@ -700,38 +698,29 @@ def sell_form(lp=False):
     return f'''<form data-clarity-mask="True" class="panel" id="bewertung-form" method="post" action="/anfrage.php" data-steps novalidate>
 <input type="hidden" name="typ" value="verkauf">
 {HIDDEN.format(p=p)}
-<div class="panel-head"><h3 data-step-title>Wo liegt Ihre Wohnung?</h3><span class="progress-label" data-step-label>Schritt 1 von 5</span></div>
+<div class="panel-head"><h3 data-step-title>Wie groß ist Ihre Wohnung?</h3><span class="progress-label" data-step-label>Schritt 1 von 4</span></div>
 <div class="progress" aria-hidden="true"><span data-progress></span></div>
 <div class="errors" role="alert" data-errors hidden></div>
 
-<fieldset class="step active" data-title="Wo liegt Ihre Wohnung?">
-<legend>1. Lage</legend>
-<div class="field"><label for="v-adresse">Adresse der Wohnung *</label><input id="v-adresse" name="adresse" type="text" autocomplete="street-address" placeholder="Straße, Hausnummer, PLZ" required></div>
-<div class="field"><label for="v-etage">Etage</label><select id="v-etage" name="etage"><option>Souterrain oder Erdgeschoss</option><option>1. bis 3. Obergeschoss</option><option>4. Obergeschoss oder höher</option><option>Dachgeschoss</option></select></div>
-{stepnav()}
-</fieldset>
-
-<fieldset class="step" data-title="Eckdaten der Wohnung">
-<legend>2. Wohnung</legend>
+<fieldset class="step active" data-title="Wie groß ist Ihre Wohnung?">
+<legend>1. Wohnung</legend>
 <div class="row2">
-<div class="field"><label for="v-flaeche">Wohnfläche m² *</label><input id="v-flaeche" name="flaeche" type="text" inputmode="numeric" placeholder="z. B. 72" required></div>
 <div class="field"><label for="v-zimmer">Zimmer</label><input id="v-zimmer" name="zimmer" type="text" inputmode="decimal" placeholder="z. B. 2,5"></div>
+<div class="field"><label for="v-flaeche">Wohnfläche m² *</label><input id="v-flaeche" name="flaeche" type="text" inputmode="numeric" placeholder="z. B. 72" required></div>
 </div>
 <div class="field"><label for="v-baujahr">Baujahr des Hauses</label><select id="v-baujahr" name="baujahr"><option>Altbau bis 1918</option><option>1919 bis 1949</option><option>1950 bis 1989</option><option>1990 bis 2009</option><option>Ab 2010</option><option>Weiß ich nicht</option></select></div>
 {stepnav()}
 </fieldset>
 
-<fieldset class="step" data-title="Zustand und Nutzung">
-<legend>3. Zustand und Nutzung</legend>
+<fieldset class="step" data-title="Zustand der Wohnung">
+<legend>2. Zustand</legend>
 <div class="field"><label for="v-zustand">Zustand</label><select id="v-zustand" name="zustand"><option>Neuwertig oder frisch saniert</option><option>Gepflegt</option><option>Renovierungsbedürftig</option></select></div>
-<div class="field"><label for="v-nutzung">Nutzung</label><select id="v-nutzung" name="nutzung"><option>Selbst bewohnt</option><option>Vermietet</option><option>Leerstehend</option></select></div>
 {miete_felder(p)}
-<div class="field"><label for="v-extras">Besonderheiten (optional)</label><input id="v-extras" name="besonderheiten" type="text" placeholder="z. B. Balkon, Aufzug, Stuck, Stellplatz"></div>
 {stepnav()}
 </fieldset>
 
 <fieldset class="step" data-title="Wann planen Sie den Verkauf?" data-autonext>
-<legend>4. Zeitpunkt</legend>
+<legend>3. Zeitpunkt</legend>
 <p class="label">Wann planen Sie den Verkauf?</p>
 <div class="options">
 {opt("zeitpunkt", "In den nächsten 3 Monaten", "In den nächsten 3 Monaten")}
@@ -742,8 +731,9 @@ def sell_form(lp=False):
 </fieldset>
 
 <fieldset class="step" data-title="Fast fertig: Angaben bestätigen">
-<legend>5. Bestätigung</legend>
+<legend>4. Adresse und Kontakt</legend>
 <p class="small" style="color:#333">Bestätigen Sie Ihre Angaben, damit die Bewertung exakt zu Ihrer Wohnung passt. Die schriftliche Bewertung erhalten Sie per E-Mail. Details, die sich online nicht erfassen lassen, klären wir vorab telefonisch.</p>
+<div class="field"><label for="v-adresse">Adresse der Wohnung *</label><input id="v-adresse" name="adresse" type="text" autocomplete="street-address" placeholder="Straße, Hausnummer, PLZ" required></div>
 {contact_fields(p, "für Ihre schriftliche Bewertung", "für Rückfragen zu Ihrer Wohnung")}
 {consent(p, "zur Erstellung der Bewertung")}
 {stepnav(True, "Angaben bestätigen &gt;&gt;")}
@@ -757,7 +747,7 @@ def page_sell():
     url = DOMAIN + path
     service = {"@type": "Service", "@id": url + "#leistung", "name": "Wohnungsverkauf und kostenlose Wohnungsbewertung in Berlin", "serviceType": "Immobilienvermittlung", "provider": {"@id": DOMAIN + "/#organisation"}, "areaServed": ORG["areaServed"], "url": url}
     out = head("Wohnung verkaufen in Berlin-Mitte | Buchert Immobilien",
-               "Kostenlose, marktgerechte Wohnungsbewertung in fünf Schritten. Matthias Buchert verkauft Eigentumswohnungen in Berlin-Mitte. Über 15 Jahre Erfahrung.",
+               "Kostenlose, marktgerechte Wohnungsbewertung in vier Schritten. Matthias Buchert verkauft Eigentumswohnungen in Berlin-Mitte. Über 15 Jahre Erfahrung.",
                path, [service, faq_schema(url, FAQ_SELL), crumbs_schema([("Startseite", "/"), ("Verkaufen", path)])])
     out = photo_body(out)
     out += header("verkaufen")
@@ -766,7 +756,7 @@ def page_sell():
 <div class="stack" style="gap:22px">
 <p class="eyebrow">Bewertung I Marktwert</p>
 <h1 id="h1" style="font-size:clamp(40px,5vw,52px)">Sie möchten Ihre Wohnung bewerten lassen?</h1>
-<p>Seit 2022 hat sich der Immobilienmarkt grundlegend verändert. Das deutlich gestiegene Zinsniveau schränkt die Kaufkraft vieler Käufer erheblich ein. Prüfen Sie, ob das den Wert Ihrer Wohnung betrifft. In fünf Schritten zur marktgerechten Bewertung, persönlich erstellt und fundiert berechnet: aus unseren Erfahrungswerten der letzten Jahre, den tatsächlichen Verkaufspreisen aus der Kaufpreissammlung des Gutachterausschusses und einer genauen Analyse der aktuellen Vergleichsangebote.</p>
+<p>Seit 2022 hat sich der Immobilienmarkt grundlegend verändert. Das deutlich gestiegene Zinsniveau schränkt die Kaufkraft vieler Käufer erheblich ein. Prüfen Sie, ob das den Wert Ihrer Wohnung betrifft. In vier Schritten zur marktgerechten Bewertung, persönlich erstellt und fundiert berechnet: aus unseren Erfahrungswerten der letzten Jahre, den tatsächlichen Verkaufspreisen aus der Kaufpreissammlung des Gutachterausschusses und einer genauen Analyse der aktuellen Vergleichsangebote.</p>
 <a class="unsure" href="/verkaufen-oder-vermieten/"><span>Noch unentschlossen?</span><strong>Verkaufen oder vermieten: jetzt durchrechnen &gt;&gt;</strong></a>
 </div>
 {sell_form()}
@@ -963,7 +953,6 @@ def buy_form():
 <legend>3. Budget und Finanzierung</legend>
 <div class="field"><label for="k-budget">Kaufpreis bis € *</label><input id="k-budget" name="budget" type="text" inputmode="numeric" placeholder="z. B. 650.000" required></div>
 <div class="field"><label for="k-fin">Finanzierung</label><select id="k-fin" name="finanzierung"><option>Finanzierungsbestätigung liegt vor</option><option>Finanzierung in Klärung</option><option>Kauf ohne Finanzierung</option><option>Bitte um Beratung</option></select></div>
-<div class="field"><label for="k-nutzung">Nutzung</label><select id="k-nutzung" name="nutzung"><option>Selbstnutzung</option><option>Kapitalanlage</option></select></div>
 {stepnav()}
 </fieldset>
 
@@ -1192,7 +1181,7 @@ def page_vermietet():
     out = head("Vermietete Wohnung verkaufen in Berlin-Mitte | Buchert Immobilien", "Vermietete Wohnung in Berlin-Mitte verkaufen: Was sie wert ist, " + ("was für Ihre Mieter gilt" if VERMIETET_RECHT_GEPRUEFT else "welche Wege es gibt") + " und welche Unterlagen Sie brauchen. Mit kostenloser Bewertung.", path,
                [service, faq_schema(url, FAQ_VERMIETET), crumbs_schema([("Startseite", "/"), ("Verkaufen", "/verkaufen/"), ("Vermietete Wohnung verkaufen", path)])])
     out = photo_body(out).replace('<body class="photo">', '<body class="photo vm">', 1)
-    out += header("verkaufen")
+    out += header("verkaufen").replace("/verkaufen/#bewertung", VERMIETET_FORM)
     wege = "".join(f'<li class="vm-weg" data-reveal style="--i:{i}"><span class="vm-nr" aria-hidden="true">{i + 1}</span><p class="vm-tag">{k}</p><h3>{t}</h3><p>{x}</p></li>' for i, (k, t, x) in enumerate(VERMIETET_WEGE))
     recht = "".join(f'<li><span class="lp-tl-dot">{i + 1}</span><div><h3>{t}</h3><p>{x}</p></div></li>' for i, (t, x) in enumerate(VERMIETET_RECHT))
     unterlagen = "".join(f'<div class="vm-liste" data-reveal style="--i:{i}"><h3>{t}</h3><ul>' + "".join(f'<li style="--k:{k}">{x}</li>' for k, x in enumerate(xs)) + '</ul></div>' for i, (t, xs) in enumerate(VERMIETET_UNTERLAGEN))
@@ -1597,7 +1586,7 @@ def seo_files():
 Kontakt: Granseer Straße 8, 10435 Berlin · Telefon {PHONE_DISPLAY} · {EMAIL}
 
 ## Leistungen für Eigentümer
-- [Wohnung verkaufen und kostenlos bewerten]({DOMAIN}/verkaufen/): marktgerechte Bewertung in fünf Schritten, Netto-Rechner, Begleitung bis zum Notar
+- [Wohnung verkaufen und kostenlos bewerten]({DOMAIN}/verkaufen/): marktgerechte Bewertung in vier Schritten, Netto-Rechner, Begleitung bis zum Notar
 - [Immobilienmakler in Berlin-Mitte mit Marktbericht]({DOMAIN}/wohnung-verkaufen-berlin-mitte/): Matthias Buchert lebt und arbeitet in Berlin-Mitte (Spandauer Vorstadt, Rosenthaler Vorstadt, Friedrich-Wilhelm-Stadt)
 - [Vermietete Wohnung verkaufen]({DOMAIN}{VERMIETET_PATH}): Verkaufswege, Preisunterschied zu bezugsfreien Wohnungen, Unterlagen
 
@@ -1783,9 +1772,6 @@ def page_rechner():
 <div class="rc-lead-body">
 <input type="hidden" name="anliegen" value="Marktwertberechnung" form="rechner">
 <div class="field"><label for="rc-adresse">Adresse der Wohnung *</label><input id="rc-adresse" form="rechner" name="adresse" type="text" placeholder="Straße, Hausnummer, PLZ" minlength="6" required></div>
-<div class="field"><p class="label">Ist das auch Ihre Kontaktadresse?</p>
-<div class="seg" role="radiogroup" data-seg><span class="seg-pill" aria-hidden="true"></span><label><input type="radio" form="rechner" name="kontakt_gleich" value="ja" checked><span>Ja, gleiche Adresse</span></label><label><input type="radio" form="rechner" name="kontakt_gleich" value="nein"><span>Nein, andere Adresse</span></label></div></div>
-<div class="reveal-field" data-kontakt-adr><div><div class="field"><label for="rc-kadr">Ihre Kontaktadresse *</label><input id="rc-kadr" form="rechner" name="kontaktadresse" type="text" autocomplete="street-address" placeholder="Straße, Hausnummer, PLZ, Ort" minlength="6" disabled></div></div></div>
 <div class="field"><label for="rc-name">Ihr Name *</label><input id="rc-name" form="rechner" name="name" type="text" autocomplete="name" placeholder="Vor- und Nachname" minlength="3" required></div>
 <div class="row2"><div class="field"><label for="rc-tel">Telefon *</label><input id="rc-tel" form="rechner" name="telefon" type="tel" autocomplete="tel" placeholder="0170 1234567" required></div><div class="field"><label for="rc-email">E-Mail *</label><input id="rc-email" form="rechner" name="email" type="email" autocomplete="email" placeholder="name@beispiel.de" required></div></div>
 <div class="consent"><input id="rc-einwilligung" form="rechner" name="einwilligung" type="checkbox" value="ja" required><label for="rc-einwilligung">Ich willige ein, dass meine Angaben zur Bearbeitung meiner Anfrage verarbeitet werden und ich dazu per E-Mail und Telefon kontaktiert werde, auch durch meinen Kooperationspartner Evernest GmbH. Widerruf jederzeit möglich. Details in der <a href="/datenschutz/">Datenschutzerklärung</a>.</label></div>
