@@ -318,15 +318,7 @@
   compute();
 
   // ---------- Anfrage ----------
-  var seg = q("[data-seg]"), kBox = q("[data-kontakt-adr]"), errBox = q("[data-rc-errors]"), card = q("[data-lead]");
-  function syncSeg() {
-    var nein = seg.querySelector('input[value="nein"]').checked;
-    seg.classList.toggle("is-right", nein);
-    kBox.classList.toggle("open", nein);
-    var k = kBox.querySelector("input"); k.disabled = !nein; k.required = nein;
-    if (nein) setTimeout(function () { k.focus({ preventScroll: true }); }, 350);
-  }
-  seg.addEventListener("change", syncSeg); syncSeg();
+  var errBox = q("[data-rc-errors]"), card = q("[data-lead]");
   var adrCalc = form.querySelector('[data-ms="adr"]'), adrLead = f("adresse"), leadTouched = false;
   adrLead.addEventListener("input", function () { leadTouched = true; });
   adrCalc.addEventListener("input", function () { if (!leadTouched) adrLead.value = adrCalc.value; });
@@ -336,8 +328,6 @@
     document.querySelectorAll(".rc-lead-body .is-bad").forEach(function (el) { el.classList.remove("is-bad"); });
     function bad(n, msg) { f(n).classList.add("is-bad"); e.push(msg); }
     if (f("adresse").value.trim().length < 6) bad("adresse", "Bitte geben Sie die Adresse der Wohnung an.");
-    var k = f("kontaktadresse");
-    if (!k.disabled && k.value.trim().length < 6) bad("kontaktadresse", "Bitte geben Sie Ihre Kontaktadresse an.");
     if (f("name").value.trim().length < 3) bad("name", "Bitte geben Sie Ihren Vor- und Nachnamen an.");
     if (f("telefon").value.replace(/[^0-9]/g, "").length < 6) bad("telefon", "Bitte geben Sie eine gültige Telefonnummer an.");
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(f("email").value.trim())) bad("email", "Bitte prüfen Sie Ihre E-Mail-Adresse.");

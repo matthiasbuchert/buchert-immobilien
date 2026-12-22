@@ -384,7 +384,6 @@
       if (n === "telefon") return "Bitte geben Sie eine gültige Telefonnummer an.";
       if (n === "einwilligung") return "Bitte bestätigen Sie die Einwilligung.";
       if (n === "adresse") return "Bitte geben Sie die Adresse der Wohnung an.";
-      if (n === "kontaktadresse") return "Bitte geben Sie Ihre Kontaktadresse an.";
       if (n === "zeitpunkt" || n === "umzug" || n === "zimmer") return "Bitte wählen Sie eine Antwort.";
       var l = form.querySelector('label[for="' + el.id + '"]');
       return "Bitte füllen Sie das Feld „" + (l ? l.textContent.replace(/\*.*$/, "").trim() : "Pflichtfeld") + "“ aus.";
@@ -405,42 +404,14 @@
       return errs;
     }
 
-    // Kontaktadresse: gleich oder abweichend
-    var seg = form.querySelector("[data-seg]");
-    var kBox = form.querySelector("[data-kontakt-adr]");
-    function syncSeg() {
-      if (!seg) return;
-      var nein = seg.querySelector('input[value="nein"]').checked;
-      seg.classList.toggle("is-right", nein);
-      if (kBox) {
-        var inp = kBox.querySelector("input");
-        kBox.classList.toggle("open", nein);
-        inp.disabled = !nein; inp.required = nein;
-        if (nein) setTimeout(function () { inp.focus({ preventScroll: true }); }, 350);
-        else inp.classList.remove("is-bad");
-      }
-    }
-    if (seg) seg.addEventListener("change", syncSeg);
-
-    // Vermietete Wohnung: Kaltmiete und Hausgeld abfragen
+    // Mietfelder: nur für Besucher von der Seite „Vermietete Wohnung“ (/verkaufen/?nutzung=vermietet)
     var miete = form.querySelector("[data-miete]");
-    function syncMiete() {
-      if (!miete) return;
-      var sel = form.querySelector('select[name="nutzung"]') || form.querySelector('input[name="nutzung"]:checked');
-      var an = !!sel && sel.value === "Vermietet";
-      miete.classList.toggle("open", an);
-      miete.querySelectorAll("input").forEach(function (i) {
-        i.disabled = !an; i.required = an && i.hasAttribute("data-miete-pflicht");
-        if (!an) i.classList.remove("is-bad");
-      });
-    }
     if (miete) {
-      if (new URLSearchParams(location.search).get("nutzung") === "vermietet") {
-        var vs = form.querySelector('select[name="nutzung"]'), vr = form.querySelector('input[name="nutzung"][value="Vermietet"]');
-        if (vs) vs.value = "Vermietet"; else if (vr) vr.checked = true;
-      }
-      form.addEventListener("change", function (e) { if (e.target.name === "nutzung") syncMiete(); });
-      syncMiete();
+      var vermietet = new URLSearchParams(location.search).get("nutzung") === "vermietet";
+      miete.classList.toggle("open", vermietet);
+      miete.querySelectorAll("input").forEach(function (i) {
+        i.disabled = !vermietet; i.required = vermietet && i.hasAttribute("data-miete-pflicht");
+      });
     }
     form.addEventListener("input", function (e) { if (e.target.classList.contains("is-bad")) e.target.classList.remove("is-bad"); });
 
@@ -467,7 +438,6 @@
       var btn = form.querySelector('button[type="submit"]');
       if (btn) { btn.classList.add("is-sending"); btn.setAttribute("aria-busy", "true"); }
     });
-    syncSeg();
     show(0, true);
   });
 

@@ -125,14 +125,6 @@ $freigabeBetreff = $freigabeText = ''; // nur gefüllt, wenn ein berechnetes Erg
 if ($typ === 'verkauf') {
     $adresse = field('adresse', 200);
     if ($adresse === '' || field('flaeche', 20) === '') { back('/fehler/'); }
-    $kg = field('kontakt_gleich', 5);
-    $kontaktAdr = '';
-    if ($kg === 'nein') {
-        $kontaktAdr = field('kontaktadresse', 200);
-        if (mb_strlen($kontaktAdr) < 6) { back('/fehler/'); }
-    } elseif ($kg === 'ja') {
-        $kontaktAdr = $adresse . ' (gleich Wohnungsadresse)';
-    }
     $w = fn(string $k) => field($k) !== '' ? field($k) : '–';
     // Zusatzangaben nur bei vermieteten Wohnungen
     $miete = '';
@@ -143,20 +135,14 @@ if ($typ === 'verkauf') {
     }
     $betreff = "Neue Bewertungsanfrage $ref: $adresse";
     $text = "Neue Bewertungsanfrage über buchert-immobilien.de\nReferenz: $ref\nEingang: $zeitpunkt\n\n"
-        . "WOHNUNG\nAdresse: $adresse\nEtage: " . $w('etage') . "\nWohnfläche: " . field('flaeche', 20) . " m²\nZimmer: " . field('zimmer', 20)
-        . "\nBaujahr: " . $w('baujahr') . "\nZustand: " . $w('zustand') . "\nNutzung: " . $w('nutzung')
-        . "\nEnergieeffizienzklasse: " . $w('energie')
-        . "\nBesonderheiten: " . $w('besonderheiten') . "\nVerkaufszeitpunkt: " . $w('zeitpunkt') . $miete . "\n\n"
-        . "KONTAKT\nName: $name\nE-Mail: $email\nTelefon: $tel\n" . ($kontaktAdr !== '' ? "Kontaktadresse: $kontaktAdr\n" : '') . "Einwilligung zur Kontaktaufnahme: ja\n";
+        . "WOHNUNG\nAdresse: $adresse\nWohnfläche: " . field('flaeche', 20) . " m²\nZimmer: " . field('zimmer', 20)
+        . "\nBaujahr: " . $w('baujahr') . "\nZustand: " . $w('zustand') . (field('nutzung') !== '' ? "\nNutzung: " . field('nutzung') : '')
+        . "\nVerkaufszeitpunkt: " . $w('zeitpunkt') . $miete . "\n\n"
+        . "KONTAKT\nName: $name\nE-Mail: $email\nTelefon: $tel\n" . "Einwilligung zur Kontaktaufnahme: ja\n";
 } elseif ($typ === 'rechner') {
     $adresse = field('adresse', 200);
     if (mb_strlen($adresse) < 6) { back('/fehler/'); }
     $anliegen = field('anliegen', 60) === 'Ergebnis und Beratung' ? 'Ergebnis und Beratung' : 'Ergebnis und Marktwertberechnung';
-    $kontaktAdr = $adresse . ' (gleich Wohnungsadresse)';
-    if (field('kontakt_gleich', 5) === 'nein') {
-        $kontaktAdr = field('kontaktadresse', 200);
-        if (mb_strlen($kontaktAdr) < 6) { back('/fehler/'); }
-    }
     $w = fn(string $k) => field($k) !== '' ? field($k) : '–';
     $msErgebnis = field('ms_ergebnis', 600);
     $betreff = "Neue Rechner-Anfrage $ref: $adresse ($anliegen)";
@@ -167,7 +153,7 @@ if ($typ === 'verkauf') {
         . "\nNutzung: " . $w('nutzung') . "\nGekauft: " . $w('r_kaufjahr') . " für " . $w('r_kaufpreis') . " €"
         . "\nRestschuld: " . $w('r_schuld') . " €, Zins " . $w('r_zins') . " %, Rate " . $w('r_rate') . " €\n\n"
         . "ERGEBNIS IM RECHNER\n" . $w('ergebnis') . "\n\n"
-        . "KONTAKT\nName: $name\nE-Mail: $email\nTelefon: $tel\nKontaktadresse: $kontaktAdr\nEinwilligung zur Kontaktaufnahme: ja\n";
+        . "KONTAKT\nName: $name\nE-Mail: $email\nTelefon: $tel\nEinwilligung zur Kontaktaufnahme: ja\n";
     // Entwurf mit den berechneten Werten: geht nur an Matthias Buchert, er gibt ihn frei und sendet ihn selbst
     $freigabeBetreff = 'Ihr Ergebnis: Verkaufen oder vermieten';
     $freigabeText = "Guten Tag $name,\n\nvielen Dank für Ihre Anfrage zur Wohnung $adresse. Ich habe Ihr Ergebnis aus dem Rechner geprüft.\n\n"
@@ -192,7 +178,7 @@ if ($typ === 'verkauf') {
     $betreff = "Neues Suchprofil $ref: $bezirke";
     $text = "Neues Suchprofil über buchert-immobilien.de\nReferenz: $ref\nEingang: $zeitpunkt\n\n"
         . "SUCHE\nBezirke: $bezirke\nZimmer ab: " . field('zimmer', 20) . "\nWohnfläche ab: " . field('flaeche', 20) . " m²\nWünsche: " . field('wuensche')
-        . "\nKaufpreis bis: " . field('budget', 30) . " €\nFinanzierung: " . field('finanzierung') . "\nNutzung: " . field('nutzung') . "\nUmzug: " . field('umzug') . "\n\n"
+        . "\nKaufpreis bis: " . field('budget', 30) . " €\nFinanzierung: " . field('finanzierung') . "\nUmzug: " . field('umzug') . "\n\n"
         . "KONTAKT\nName: $name\nE-Mail: $email\nTelefon: $tel\nEinwilligung zur Kontaktaufnahme: ja\n";
 }
 
@@ -218,7 +204,7 @@ if (!sende(EMPFAENGER, $betreff, $text, $email, $html)) { back('/fehler/'); }
 
 // Automatische E-Mail an den Kunden: nur Eingangsbestätigung, niemals berechnete Werte
 $angaben = ['ref' => $ref, 'bezirke' => field('bezirke', 200), 'anliegen' => $anliegen ?? ''];
-foreach (['adresse', 'flaeche', 'zimmer', 'etage', 'baujahr', 'zustand', 'nutzung', 'zeitpunkt', 'budget', 'finanzierung', 'umzug', 'thema'] as $k) { $angaben[$k] = field($k, 200); }
+foreach (['adresse', 'flaeche', 'zimmer', 'baujahr', 'zustand', 'nutzung', 'zeitpunkt', 'budget', 'finanzierung', 'umzug', 'thema'] as $k) { $angaben[$k] = field($k, 200); }
 sendeKunde($email, $name, kundenVorlage(field('typ', 20), $angaben));
 
 $ziel = ['t' => $typ, 'ref' => $ref];
