@@ -16,7 +16,7 @@ ADS_PATH = "/wohnung-bewerten-mitte/"
 GA4_ID = "G-88NZJ95JMR"          # Google Analytics 4, Mess-ID, z. B. "G-ABC123XYZ"
 CLARITY_ID = "zwo60gb054"      # Microsoft Clarity, Projekt-ID, z. B. "abcd1234ef"
 TRACKING = bool(GOOGLE_ADS_ID or GA4_ID or CLARITY_ID)
-ASSET_VERSION = "20261222-13"  # bei jeder Design- oder Script-Änderung erhöhen
+ASSET_VERSION = "20261223-1"  # bei jeder Design- oder Script-Änderung erhöhen
 
 ORG = {
     "@type": ["RealEstateAgent", "LocalBusiness"],
@@ -1523,22 +1523,20 @@ def page_ads():
 </div>
 </section>
 
-{reviews_band(" lb-lp")}
-
-{flow_section("#bewertung")}
-
 <section class="section lp-data" data-reveal aria-labelledby="lp-data-h">
 <div class="wrap stack" style="gap:28px">
-<p class="eyebrow">Bewertung I So entsteht Ihr Wert</p>
-<h2 id="lp-data-h">Keine Schätzung aus dem Bauch. Ein Wert aus vier Quellen.</h2>
-<div class="lp-src">
-<div><span class="lp-n">01</span><h3>Notariell beurkundete Verkäufe</h3><p>Was in Ihrer Umgebung tatsächlich bezahlt wurde, nicht was in Inseraten verlangt wird.</p></div>
-<div><span class="lp-n">02</span><h3>Aktuelle Marktberichte</h3><p>Preisentwicklung, Zinsen und Nachfrage in Mitte, laufend ausgewertet.</p></div>
-<div><span class="lp-n">03</span><h3>Big-Data-Analysen</h3><p>Datenbasierte Vergleichswerte zu Lage, Baujahr, Größe und Ausstattung.</p></div>
-<div><span class="lp-n">04</span><h3>Meine Erfahrung vor Ort</h3><p>Über 15 Jahre im Immobilienmarkt. Ich kenne die Straßen, die Häuser und die Käufer hier.</p></div>
+<h2 id="lp-data-h">Drei Fragen vorab.</h2>
+<div class="lp-src lp-src-3">
+<div><h3>Muss ich danach verkaufen?</h3><p>Nein. Sie erfahren, was Ihre Wohnung wert ist, und entscheiden in Ruhe.</p></div>
+<div><h3>Was kostet die Bewertung?</h3><p>Nichts. Auch dann nicht, wenn Sie nicht verkaufen.</p></div>
+<div><h3>Wer ruft mich an?</h3><p>Ich selbst, um Details zu Ihrer Wohnung zu klären. Mit Ihrer Einwilligung darf Sie auch mein Kooperationspartner Evernest kontaktieren. Dem können Sie jederzeit widersprechen.</p></div>
 </div>
 </div>
 </section>
+
+{reviews_band(" lb-lp")}
+
+{flow_section("#bewertung")}
 
 <section class="lp-kiez" data-reveal aria-labelledby="lp-kiez-h">
 <div class="lp-kiez-img"><picture><source srcset="/assets/img/arkonaplatz.webp" type="image/webp"><img src="/assets/img/arkonaplatz.jpg" width="1448" height="1086" alt="Altbauten am Arkonaplatz in Berlin-Mitte im Abendlicht" loading="lazy"></picture></div>
