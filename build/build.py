@@ -952,7 +952,7 @@ def buy_form():
 <fieldset class="step" data-title="Budget und Finanzierung">
 <legend>3. Budget und Finanzierung</legend>
 <div class="field"><label for="k-budget">Kaufpreis bis € *</label><input id="k-budget" name="budget" type="text" inputmode="numeric" placeholder="z. B. 650.000" required></div>
-<div class="field"><label for="k-fin">Finanzierung</label><select id="k-fin" name="finanzierung"><option>Finanzierungsbestätigung liegt vor</option><option>Finanzierung in Klärung</option><option>Kauf ohne Finanzierung</option><option>Bitte um Beratung</option></select></div>
+<div class="field"><label for="k-fin">Finanzierung</label><select id="k-fin" name="finanzierung"><option value="">Bitte wählen</option><option>Finanzierungsbestätigung liegt vor</option><option>Finanzierung in Klärung</option><option>Kauf ohne Finanzierung</option><option>Bitte um Beratung</option></select></div>
 {stepnav()}
 </fieldset>
 

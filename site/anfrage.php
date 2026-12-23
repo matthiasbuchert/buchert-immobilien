@@ -178,7 +178,7 @@ if ($typ === 'verkauf') {
     $betreff = "Neues Suchprofil $ref: $bezirke";
     $text = "Neues Suchprofil über buchert-immobilien.de\nReferenz: $ref\nEingang: $zeitpunkt\n\n"
         . "SUCHE\nBezirke: $bezirke\nZimmer ab: " . field('zimmer', 20) . "\nWohnfläche ab: " . field('flaeche', 20) . " m²\nWünsche: " . field('wuensche')
-        . "\nKaufpreis bis: " . field('budget', 30) . " €\nFinanzierung: " . field('finanzierung') . "\nUmzug: " . field('umzug') . "\n\n"
+        . "\nKaufpreis bis: " . field('budget', 30) . " €\nFinanzierung: " . (field('finanzierung') !== '' ? field('finanzierung') : '–') . "\nUmzug: " . field('umzug') . "\n\n"
         . "KONTAKT\nName: $name\nE-Mail: $email\nTelefon: $tel\nEinwilligung zur Kontaktaufnahme: ja\n";
 }
 
