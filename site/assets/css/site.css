@@ -1307,5 +1307,7 @@ html[lang="en"] .more-tile span::after{content:"Open map >>"}
 @media (max-width:860px){
   .sell-grid{padding-top:20px;row-gap:18px}
   .sell-grid .lp-intro{gap:10px!important}
-  .sell-grid .eyebrow{display:none}
+  html[lang="de"] .sell-grid .eyebrow{display:none}
+  .sell-grid .panel-head{flex-wrap:wrap}
+  .sell-grid .panel-head h3{flex:1 1 100%}
 }
