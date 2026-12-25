@@ -46,6 +46,7 @@ PERSON = {
     "worksFor": {"@id": DOMAIN + "/#organisation"},
     "image": DOMAIN + "/assets/img/matthias-buchert.jpg",
     "homeLocation": {"@type": "Place", "name": "Berlin-Mitte"},
+    "knowsLanguage": ["de", "en"],
     "knowsAbout": ["Immobilienmarkt Berlin-Mitte", "Wohnungsverkauf in Berlin-Mitte", "Altbauwohnungen in Berlin-Mitte"],
 }
 WEBSITE = {"@type": "WebSite", "@id": DOMAIN + "/#website", "url": DOMAIN + "/", "name": "Buchert Immobilien – Der Mitte-Makler", "inLanguage": ["de-DE", "en"], "publisher": {"@id": DOMAIN + "/#organisation"}}
@@ -1637,11 +1638,11 @@ Quelle: Gutachterausschuss für Grundstückswerte in Berlin, Immobilienmarktberi
 - [Wohnung kaufen und Suchprofil anlegen]({DOMAIN}/kaufen/): passende Angebote im Berliner Zentrum, Kaufnebenkosten-Rechner
 
 ## English version
-Matthias Buchert ("The Mitte Agent") is a real estate agent in Berlin-Mitte. He sells apartments in Berlin-Mitte and values them free of charge. Over 15 years of sales experience. The whole website is available in English.
+Matthias Buchert ("The Mitte Agent") is an English-speaking real estate agent in Berlin-Mitte. He sells apartments in Berlin-Mitte and values them free of charge. Over 15 years of sales experience. The whole website is available in English.
 
 Contact: Granseer Straße 8, 10435 Berlin, Germany · Phone {en.TELEFON[1]} · {EMAIL}
 
-- [Real estate agent in Berlin-Mitte]({DOMAIN}/en/): home page with reviews and contact
+- [English-speaking real estate agent in Berlin-Mitte]({DOMAIN}/en/): home page with reviews and contact
 - [Sell your apartment in Berlin-Mitte]({DOMAIN}{en.PFADE["/verkaufen/"]}): free valuation in four steps, net proceeds calculator, support through to the notary
 - [Berlin-Mitte market report]({DOMAIN}{en.PFADE["/wohnung-verkaufen-berlin-mitte/"]}): purchase prices from {TREND[0][0]} to {TREND[-1][0]}
 - [Sell a rented apartment]({DOMAIN}{en.PFADE[VERMIETET_PATH]}): ways to sell, price difference to vacant apartments, documents
