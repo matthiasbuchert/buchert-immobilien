@@ -7,7 +7,7 @@ DOMAIN = "https://buchert-immobilien.de"
 PHONE_DISPLAY = "0151 44241999"
 PHONE_INTL = "+4915144241999"
 EMAIL = "matthias.buchert@evernest.com"
-TODAY = "2026-12-22"  # Änderungsdatum in der Sitemap, bei inhaltlichen Änderungen anpassen
+TODAY = "2026-12-25"  # Änderungsdatum in der Sitemap, bei inhaltlichen Änderungen anpassen
 # Google Ads: erst eintragen, wenn das Konto steht. Leer = kein Cookie-Banner, kein Tracking.
 GOOGLE_ADS_ID = "AW-18592537973"          # z. B. "AW-123456789"
 GOOGLE_ADS_CONV_VERKAUF = "m8vVCIz9icgdEPW6zqFF"  # Conversion-Label für Bewertungsanfragen, z. B. "AbCdEfGh123"
@@ -1070,7 +1070,7 @@ DIST = {
         "short": "Mitte",
         "title": "Immobilienmakler Berlin-Mitte: Marktbericht & Wohnung verkaufen",
         "desc": "Matthias Buchert, Makler in Berlin-Mitte: Marktbericht mit Kaufpreisen 2021 bis 2025, kostenlose Wohnungsbewertung und Begleitung bis zum Notar.",
-        "lead": "Mitte ist mein Lebensmittelpunkt und unser einziges Arbeitsgebiet. Wir bewerten Ihre Wohnung auf Basis tatsächlicher Verkäufe in Ihrer Nachbarschaft und begleiten den Verkauf bis zur Schlüsselübergabe.",
+        "lead": "Mitte ist mein Lebensmittelpunkt und unser Spezialgebiet. Wir bewerten Ihre Wohnung auf Basis tatsächlicher Verkäufe in Ihrer Nachbarschaft und begleiten den Verkauf bis zur Schlüsselübergabe.",
         "kieze": "Spandauer Vorstadt, Rosenthaler Vorstadt, Friedrich-Wilhelm-Stadt und die Gegend um den Arkonaplatz",
         "points": [
             ("Altbau und Neubau", "In Mitte stehen Gründerzeithäuser neben Neubauten der letzten Jahrzehnte. Baujahr, Sanierungsstand und Ausstattung führen zu deutlichen Preisunterschieden auf engem Raum."),
