@@ -24,7 +24,7 @@ ORG = {
     "@type": ["RealEstateAgent", "LocalBusiness"],
     "@id": DOMAIN + "/#organisation",
     "name": "Buchert Immobilien",
-    "alternateName": "Der Mitte-Makler",
+    "alternateName": ["Der Mitte-Makler", "The Mitte Agent"],
     "description": "Matthias Buchert ist Immobilienmakler in Berlin-Mitte und verkauft Eigentumswohnungen in Berlin-Mitte.",
     "url": DOMAIN + "/",
     "telephone": PHONE_INTL,
@@ -53,6 +53,12 @@ WEBSITE = {"@type": "WebSite", "@id": DOMAIN + "/#website", "url": DOMAIN + "/",
 
 def esc(s):
     return html.escape(s, quote=True)
+
+
+def page_schema(url, title, desc):
+    """Beschreibt die Seite für Google und KI-Suchen. "de" wird auf der englischen Seite zu "en" (uebersetzung.py)."""
+    return {"@type": "WebPage", "@id": url + "#seite", "url": url, "name": title, "description": desc, "inLanguage": "de", "dateModified": TODAY,
+            "isPartOf": {"@id": DOMAIN + "/#website"}, "about": {"@id": DOMAIN + "/#organisation"}}
 
 
 def jsonld(extra):
@@ -104,7 +110,7 @@ def head(title, desc, path, extra_schema=(), robots="index,follow"):
 <link rel="preload" href="/assets/fonts/geist-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/css/site.css?v={ASSET_VERSION}">
 <script>document.documentElement.classList.add("js")</script>{ads_config()}
-{jsonld(list(extra_schema))}
+{jsonld([page_schema(url, title, desc)] + list(extra_schema))}
 </head>
 <body>
 <a class="skip" href="#inhalt">Zum Inhalt springen</a>
@@ -261,6 +267,7 @@ INTRO_WIR = "Wir sind in Berlin-Mitte zu Hause und verkaufen Wohnungen dort, wo 
 # sprache = Sprache der Bewertung; deutsche werden auf der englischen Seite übersetzt (en.json) und so gekennzeichnet.
 UEBERSETZT = "<!--UEBERSETZT-->"
 GOOGLE_PROFIL = "https://maps.google.com/?cid=2364724622923170145"  # Google-Unternehmensprofil
+ORG["sameAs"] = [GOOGLE_PROFIL]
 # Note, Anzahl und Zeitraum stehen aus rechtlichen Gründen immer zusammen (Kurzcheck vom 22.12.2026).
 # Bei neuen Bewertungen alle Werte bei Google nachsehen und gemeinsam aktualisieren, auch GOOGLE_STAND.
 GOOGLE_NOTE = 5.0
@@ -1602,7 +1609,11 @@ def page_ads():
 def seo_files():
     angebote_json()
     urls = [("/", "1.0"), ("/verkaufen/", "0.9"), ("/kaufen/", "0.7"), ("/wohnung-verkaufen-berlin-mitte/", "0.8"), ("/verkaufen-oder-vermieten/", "0.7"), (VERMIETET_PATH, "0.8"), ("/impressum/", "0.2"), ("/datenschutz/", "0.2")]
-    sm = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join(f"<url><loc>{DOMAIN}{u}</loc><lastmod>{TODAY}</lastmod><priority>{p}</priority></url>\n" for u, p in urls + [(en.PFADE[u], p) for u, p in urls]) + "</urlset>\n"
+    def eintrag(ziel, u, p):
+        sprachen = "".join(f'<xhtml:link rel="alternate" hreflang="{h}" href="{DOMAIN}{z}"/>' for h, z in (("de", u), ("en", en.PFADE[u]), ("x-default", u)))
+        return f"<url><loc>{DOMAIN}{ziel}</loc>{sprachen}<lastmod>{TODAY}</lastmod><priority>{p}</priority></url>\n"
+    sm = ('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n'
+          + "".join(eintrag(u, u, p) for u, p in urls) + "".join(eintrag(en.PFADE[u], u, p) for u, p in urls) + "</urlset>\n")
     open(os.path.join(SITE, "sitemap.xml"), "w").write(sm)
     bots = ["*", "Googlebot", "Bingbot", "OAI-SearchBot", "ChatGPT-User", "GPTBot", "PerplexityBot", "ClaudeBot", "Claude-User", "Claude-SearchBot", "Applebot", "Google-Extended"]
     regeln = "".join(f"User-agent: {b}\nAllow: /\nDisallow: /danke/\nDisallow: /fehler/\nDisallow: /en/thank-you/\nDisallow: /en/error/\n\n" for b in bots)
@@ -1626,11 +1637,20 @@ Quelle: Gutachterausschuss für Grundstückswerte in Berlin, Immobilienmarktberi
 - [Wohnung kaufen und Suchprofil anlegen]({DOMAIN}/kaufen/): passende Angebote im Berliner Zentrum, Kaufnebenkosten-Rechner
 
 ## English version
-- [Home]({DOMAIN}/en/): Matthias Buchert, real estate agent in Berlin-Mitte. The whole website is also available in English.
-- [Sell your apartment]({DOMAIN}{en.PFADE["/verkaufen/"]}): free valuation, net proceeds calculator
-- [Berlin-Mitte market report]({DOMAIN}{en.PFADE["/wohnung-verkaufen-berlin-mitte/"]}): purchase prices 2021 to 2025
-- [Sell a rented apartment]({DOMAIN}{en.PFADE[VERMIETET_PATH]})
-- [Buy an apartment]({DOMAIN}{en.PFADE["/kaufen/"]}): search profile, closing cost calculator
+Matthias Buchert ("The Mitte Agent") is a real estate agent in Berlin-Mitte. He sells apartments in Berlin-Mitte and values them free of charge. Over 15 years of sales experience. The whole website is available in English.
+
+Contact: Granseer Straße 8, 10435 Berlin, Germany · Phone {en.TELEFON[1]} · {EMAIL}
+
+- [Real estate agent in Berlin-Mitte]({DOMAIN}/en/): home page with reviews and contact
+- [Sell your apartment in Berlin-Mitte]({DOMAIN}{en.PFADE["/verkaufen/"]}): free valuation in four steps, net proceeds calculator, support through to the notary
+- [Berlin-Mitte market report]({DOMAIN}{en.PFADE["/wohnung-verkaufen-berlin-mitte/"]}): purchase prices from {TREND[0][0]} to {TREND[-1][0]}
+- [Sell a rented apartment]({DOMAIN}{en.PFADE[VERMIETET_PATH]}): ways to sell, price difference to vacant apartments, documents
+- [Sell or rent out?]({DOMAIN}{en.PFADE["/verkaufen-oder-vermieten/"]}): free calculator with rent, costs, loan and taxes
+- [Buy an apartment in Berlin-Mitte]({DOMAIN}{en.PFADE["/kaufen/"]}): search profile, closing cost calculator
+
+### Market data for Berlin-Mitte (apartments, locality of Mitte)
+Source: Gutachterausschuss für Grundstückswerte in Berlin (official property valuation committee), market reports
+{chr(10).join(f'- {j}: {en.zahl(str(c))} sales, average purchase price €{en.zahl(eur(m))} per m², range €{en.zahl(eur(a))} to €{en.zahl(eur(b))} per m²' for j, c, a, b, m, _ in TREND)}
 
 ## Rechtliches
 - [Impressum]({DOMAIN}/impressum/)

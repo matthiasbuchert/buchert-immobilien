@@ -36,6 +36,8 @@ MONATE = ["January", "February", "March", "April", "May", "June", "July", "Augus
 INLINE = {"a", "strong", "b", "em", "br"}
 ATTRIBUTE = ("alt", "aria-label", "aria-roledescription", "placeholder", "title", "data-title")
 META = ("description", "og:title", "og:description", "twitter:title", "twitter:description")
+# Firma, Person und Website behalten Kennung und Adresse, damit Google sie sprachübergreifend erkennt
+KENNUNGEN = {DOMAIN + "/#organisation", DOMAIN + "/#matthias-buchert", DOMAIN + "/#website"}
 SCHEMA_TEXTE = {"name", "description", "jobTitle", "serviceType", "text", "knowsAbout"}
 
 TOKEN = re.compile(r"<!--.*?-->|<(script|style)\b.*?</\1>|<[^>]+>|[^<]+", re.S)
@@ -183,15 +185,18 @@ def _tag(t, seite):
 
 def _schema(x, seite, k=""):
     if isinstance(x, dict):
+        if x.get("@id") in KENNUNGEN and "url" in x:
+            return {a: b if a == "url" else _schema(b, seite, a) for a, b in x.items()}
         return {a: _schema(b, seite, a) for a, b in x.items()}
     if isinstance(x, list):
         return [_schema(b, seite, k) for b in x]
     if isinstance(x, str):
         if k in SCHEMA_TEXTE:
             return text(x, seite)
-        # Firma, Person und Website behalten ihre Kennung, damit Google sie sprachübergreifend erkennt
-        if k in ("@id", "url", "item") and (k == "item" or not re.fullmatch(re.escape(DOMAIN) + r"/(#.*)?", x)):
+        if k in ("@id", "url", "item") and x not in KENNUNGEN:
             return link(x)
+        if k == "inLanguage" and x == "de":  # Sprache der einzelnen Seite, die Website selbst nennt "de-DE" und "en"
+            return "en"
     return x
 
 
