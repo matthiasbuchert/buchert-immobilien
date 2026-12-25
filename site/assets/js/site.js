@@ -468,7 +468,7 @@
   });
 
   // ---------- Schnellkontakt-Leiste ausblenden, solange das Formular sichtbar ist ----------
-  var lpBar = document.querySelector(".lp-bar"), lpForm = document.querySelector(".lp-form");
+  var lpBar = document.querySelector(".lp-bar"), lpForm = document.querySelector(".lp-form form");
   if (lpBar && lpForm && "IntersectionObserver" in window) {
     new IntersectionObserver(function (es) { lpBar.classList.toggle("is-hidden", es[0].isIntersecting); }, { threshold: 0.15 }).observe(lpForm);
   }

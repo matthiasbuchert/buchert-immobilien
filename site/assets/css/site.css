@@ -573,7 +573,7 @@ body.photo main>section:nth-child(2){border-radius:28px 28px 0 0}
   .lp-bar{display:flex;gap:10px;position:fixed;left:12px;right:12px;bottom:12px;z-index:150;padding:8px;border-radius:999px;background:rgba(255,255,255,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 10px 30px rgba(0,0,0,.25)}
   .lp-bar .btn{flex:1;justify-content:center;padding:14px 10px}
   .lp-bar a:first-child{background:#fff;color:var(--ink);border:1px solid var(--ink)}
-  body.lp .site-footer{padding-bottom:96px}
+  .lp-bar~.site-footer{padding-bottom:96px}
 }
 @media (max-width:600px){
   .cc{left:8px;right:8px;bottom:8px}
@@ -1296,4 +1296,18 @@ html[lang="en"] .more-tile span::after{content:"Open map >>"}
   .brand-name strong{font-size:21px}
   .brand-name span{font-size:10px;letter-spacing:.16em}
   body.home .brand-name,body.photo .brand-name{padding-right:14px}
+}
+
+/* ---------- Telefonnummer in der Kopfzeile, Startseiten-Unterzeile, Bewertung auf „Verkaufen“ ---------- */
+.nav .nav-tel{white-space:nowrap}
+@media (max-width:1000px){.nav .nav-tel{display:none}}
+.h1-sub{display:block;margin-top:.5em;font-size:clamp(19px,2vw,26px);line-height:1.2;letter-spacing:-.01em}
+.sell-grid h1{font-size:clamp(34px,5vw,56px)}
+.sell-grid .lp-stars,.sell-grid .lp-stars-q{justify-content:flex-start;text-align:left}
+@media (max-width:860px){
+  .sell-grid{padding-top:20px;row-gap:18px}
+  .sell-grid .lp-intro{gap:10px!important}
+  html[lang="de"] .sell-grid .eyebrow{display:none}
+  .sell-grid .panel-head{flex-wrap:wrap}
+  .sell-grid .panel-head h3{flex:1 1 100%}
 }

@@ -18,7 +18,7 @@ ADS_PATH = "/wohnung-bewerten-mitte/"
 GA4_ID = "G-88NZJ95JMR"          # Google Analytics 4, Mess-ID, z. B. "G-ABC123XYZ"
 CLARITY_ID = "zwo60gb054"      # Microsoft Clarity, Projekt-ID, z. B. "abcd1234ef"
 TRACKING = bool(GOOGLE_ADS_ID or GA4_ID or CLARITY_ID)
-ASSET_VERSION = "20261225-1"  # bei jeder Design- oder Script-Änderung erhöhen
+ASSET_VERSION = "20261225-2"  # bei jeder Design- oder Script-Änderung erhöhen
 
 ORG = {
     "@type": ["RealEstateAgent", "LocalBusiness"],
@@ -164,6 +164,7 @@ def header(current=""):
 <nav class="nav" aria-label="Hauptnavigation">
 {nav("/verkaufen/", "Verkaufen", "verkaufen")}
 {nav("/kaufen/", "Kaufen", "kaufen")}
+<a class="nav-tel" href="tel:{PHONE_INTL}">{PHONE_DISPLAY}</a>
 <a class="btn btn-small" href="/verkaufen/#bewertung">Wohnung bewerten &gt;&gt;</a>
 </nav>
 <!--SPRACHWAHL-->
@@ -198,6 +199,16 @@ FOOTER = f'''</main>
 </body>
 </html>
 '''
+
+
+def contact_bar(href="/verkaufen/#bewertung"):
+    """Feste Leiste am unteren Handyrand. Blendet sich aus, solange das Bewertungsformular sichtbar ist (site.js)."""
+    return f'<div class="lp-bar" role="group" aria-label="Schnellkontakt"><a class="btn" href="tel:{PHONE_INTL}">Anrufen</a><a class="btn lp-bar-go" href="{href}">Bewerten</a></div>'
+
+
+def footer_bar(href="/verkaufen/#bewertung"):
+    return FOOTER.replace("</main>", "</main>\n" + contact_bar(href), 1)
+
 
 PORTRAIT = '''<div class="portrait">
 <picture><source srcset="/assets/img/matthias-buchert.webp" type="image/webp"><img src="/assets/img/matthias-buchert.jpg" width="600" height="750" alt="Matthias Buchert, Immobilienmakler in Berlin-Mitte" fetchpriority="high"></picture>
@@ -565,6 +576,7 @@ def opt(name, value, label, typ="radio", sub=""):
 # ---------- Leitfaden-Pop-up (nur Startseite) ----------
 # Dateien: site/assets/leitfaden/ (PDF, 2 Vorschaubilder, leitfaden.css, leitfaden.js).
 # Kein Formular, keine Datenerfassung; das Skript merkt sich nur per sessionStorage, dass es geschlossen wurde.
+LEITFADEN_POPUP_AN = False  # False: kein Pop-up, der Textlink auf der Startseite öffnet das PDF direkt
 LEITFADEN_VERSION = "20261221-4"  # bei Änderung an leitfaden.css/.js erhöhen
 LEITFADEN_PDF = "/assets/leitfaden/Leitfaden_Moeblierte_Vermietung_Berlin.pdf"
 LEITFADEN_CSS = f'<link rel="stylesheet" href="/assets/leitfaden/leitfaden.css?v={LEITFADEN_VERSION}">'
@@ -607,20 +619,21 @@ def page_home():
 <div class="hero-panel"><div class="hero-inner">
 {PORTRAIT}
 <div class="hero-text">
-<p class="kicker">Matthias Buchert · Immobilienmakler in Berlin</p>
-<h1 id="h1">Der Mitte-Makler.</h1>
+<p class="kicker">Matthias Buchert</p>
+<h1 id="h1">Der Mitte-Makler. <span class="h1-sub">Immobilienmakler in Berlin-Mitte</span></h1>
 <div class="rule" aria-hidden="true"></div>
 {choices()}
-<p class="choices-note"><a href="{LEITFADEN_PDF}" data-bi-leitfaden>Kostenloser Leitfaden: Möblierte Vermietung</a></p>
+<p class="choices-note"><a href="{LEITFADEN_PDF}"{' data-bi-leitfaden' if LEITFADEN_POPUP_AN else ' target="_blank" rel="noopener"'}>Kostenloser Leitfaden: Möblierte Vermietung</a></p>
 </div>
 </div></div>
 </section>
 '''
     out += reviews_band()
     out += flow_section("/verkaufen/#bewertung")
-    out += FOOTER
-    out = out.replace('</head>', LEITFADEN_CSS + '\n</head>', 1)
-    out = out.replace('</body>', LEITFADEN_POPUP + '</body>', 1)
+    out += footer_bar()
+    if LEITFADEN_POPUP_AN:
+        out = out.replace('</head>', LEITFADEN_CSS + '\n</head>', 1)
+        out = out.replace('</body>', LEITFADEN_POPUP + '</body>', 1)
     write("/", out)
 
 
@@ -728,7 +741,7 @@ def sell_form(lp=False):
 <p class="note">* Pflichtfeld. Sie erhalten Ihre Bewertung innerhalb von 24 Stunden. Ich bearbeite jede Anfrage persönlich.</p>
 </fieldset>
 </form>
-<p class="lp-micro"><span>Dauert 2 Minuten</span><span>Kostenlos</span><span>Ihre Daten bleiben bei mir</span></p>'''
+<p class="lp-micro"><span>Dauert 2 Minuten</span><span>Kostenlos</span><span>Persönlich bearbeitet</span></p>'''
     return f'''<form data-clarity-mask="True" class="panel" id="bewertung-form" method="post" action="/anfrage.php" data-steps novalidate>
 <input type="hidden" name="typ" value="verkauf">
 {HIDDEN.format(p=p)}
@@ -786,14 +799,18 @@ def page_sell():
     out = photo_body(out)
     out += header("verkaufen")
     out += f'''<section class="band" id="bewertung" aria-labelledby="h1">
-<div class="wrap section formwrap" style="padding-bottom:88px">
-<div class="stack" style="gap:22px">
+<div class="wrap section lp-grid sell-grid" style="padding-bottom:88px">
+<div class="stack lp-intro" style="gap:18px">
 <p class="eyebrow">Bewertung I Marktwert</p>
-<h1 id="h1" style="font-size:clamp(40px,5vw,52px)">Sie möchten Ihre Wohnung bewerten lassen?</h1>
-<p>Seit 2022 hat sich der Immobilienmarkt grundlegend verändert. Das deutlich gestiegene Zinsniveau schränkt die Kaufkraft vieler Käufer erheblich ein. Prüfen Sie, ob das den Wert Ihrer Wohnung betrifft. In vier Schritten zur marktgerechten Bewertung, persönlich erstellt und fundiert berechnet: aus unseren Erfahrungswerten der letzten Jahre, den tatsächlichen Verkaufspreisen aus der Kaufpreissammlung des Gutachterausschusses und einer genauen Analyse der aktuellen Vergleichsangebote.</p>
+<h1 id="h1">Was ist Ihre Wohnung wert?</h1>
+<p>Sie erhalten eine persönliche, schriftliche Bewertung. Kostenlos und unverbindlich.</p>
+<div><p class="lp-stars"><span class="lp-stars-i" aria-hidden="true">★★★★★</span> <strong>5,0</strong> von 5 bei Google</p><p class="lp-stars-q">{GOOGLE_ANZAHL} Bewertungen von {GOOGLE_ZEITRAUM}, Stand {GOOGLE_STAND}</p></div>
+</div>
+<div class="stack lp-more" style="gap:22px">
+<p>Grundlage sind die tatsächlichen Verkaufspreise aus der Kaufpreissammlung des Gutachterausschusses, aktuelle Vergleichsangebote und unsere Erfahrung aus Berlin-Mitte.</p>
 <a class="unsure" href="/verkaufen-oder-vermieten/"><span>Noch unentschlossen?</span><strong>Verkaufen oder vermieten: jetzt durchrechnen &gt;&gt;</strong></a>
 </div>
-{sell_form()}
+<div class="lp-form">{sell_form()}</div>
 </div>
 </section>
 
@@ -849,7 +866,7 @@ def page_sell():
 <div class="wrap"><h2>Was ist Ihre Wohnung heute wert? Finden wir es heraus.</h2><a class="btn btn-light" href="#bewertung">Wohnung bewerten &gt;&gt;</a></div>
 </section>
 '''
-    out += FOOTER
+    out += footer_bar("#bewertung")
     write(path, out)
 
 
@@ -1172,7 +1189,7 @@ def page_district(key):
 <div class="wrap"><h2>Was ist Ihre Wohnung in {d["short"]} heute wert?</h2><a class="btn btn-light" href="/verkaufen/#bewertung">Wohnung bewerten &gt;&gt;</a></div>
 </section>
 '''
-    out += FOOTER
+    out += footer_bar()
     write(path, out)
 
 
@@ -1308,7 +1325,7 @@ def page_vermietet():
 </div>
 </section>
 '''
-    out += FOOTER
+    out += footer_bar(VERMIETET_FORM)
     write(path, out)
 
 
@@ -1485,12 +1502,12 @@ LP_PHONE = '''<div class="ph" aria-hidden="true"><div class="ph-body"><div class
 <div class="ph-in">
 <p class="ph-k">Bewertung · Granseer Straße</p>
 <p class="ph-big">7.850 €<small>/m²</small></p>
-<p class="ph-t">6 % über dem Schnitt im Kiez</p>
+<p class="ph-t">6 % über den Vergleichsverkäufen</p>
 <div class="ph-bars">
 <div><span>Ihre Wohnung</span><b>7.850</b><i style="--w:100%;background:#FF7A2F"></i></div>
-<div><span>Arkonaplatz</span><b>7.410</b><i style="--w:94%"></i></div>
-<div><span>Berlin-Mitte</span><b>6.980</b><i style="--w:89%"></i></div>
-<div><span>Berlin gesamt</span><b>5.140</b><i style="--w:65%"></i></div>
+<div><span>Vergleich 1</span><b>7.560</b><i style="--w:96%"></i></div>
+<div><span>Vergleich 2</span><b>7.410</b><i style="--w:94%"></i></div>
+<div><span>Vergleich 3</span><b>7.250</b><i style="--w:92%"></i></div>
 </div>
 <div class="ph-grid"><div><b>14</b><span>Vergleichs-<br>verkäufe</span></div><div><b>Altbau</b><span>Baujahr<br>1895</span></div><div><b>612 T€</b><span>Marktwert<br>gesamt</span></div></div>
 <div class="ph-by"><span>MB</span><p><b>Persönlich geprüft</b>von Matthias Buchert</p><i></i></div>
@@ -1591,7 +1608,7 @@ def page_ads():
 
 
 </main>
-<div class="lp-bar" aria-label="Schnellkontakt"><a class="btn" href="tel:{PHONE_INTL}">Anrufen</a><a class="btn lp-bar-go" href="#bewertung">Bewerten</a></div>
+{contact_bar("#bewertung")}
 <footer class="site-footer">
 <div class="wrap">
 <address><strong>Buchert Immobilien · Matthias Buchert · Der Mitte-Makler</strong><span>Granseer Straße 8, 10435 Berlin</span><span><a href="tel:{PHONE_INTL}">{PHONE_DISPLAY}</a> · <a href="mailto:{EMAIL}">{EMAIL}</a></span></address>
