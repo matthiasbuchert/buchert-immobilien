@@ -2,6 +2,8 @@
 """Generates the static site for buchert-immobilien.de into ../site (relative to this file)."""
 import json, os, html, re
 
+import uebersetzung as en
+
 SITE = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "site"))
 DOMAIN = "https://buchert-immobilien.de"
 PHONE_DISPLAY = "0151 44241999"
@@ -16,7 +18,7 @@ ADS_PATH = "/wohnung-bewerten-mitte/"
 GA4_ID = "G-88NZJ95JMR"          # Google Analytics 4, Mess-ID, z. B. "G-ABC123XYZ"
 CLARITY_ID = "zwo60gb054"      # Microsoft Clarity, Projekt-ID, z. B. "abcd1234ef"
 TRACKING = bool(GOOGLE_ADS_ID or GA4_ID or CLARITY_ID)
-ASSET_VERSION = "20261223-1"  # bei jeder Design- oder Script-Änderung erhöhen
+ASSET_VERSION = "20261225-1"  # bei jeder Design- oder Script-Änderung erhöhen
 
 ORG = {
     "@type": ["RealEstateAgent", "LocalBusiness"],
@@ -46,7 +48,7 @@ PERSON = {
     "homeLocation": {"@type": "Place", "name": "Berlin-Mitte"},
     "knowsAbout": ["Immobilienmarkt Berlin-Mitte", "Wohnungsverkauf in Berlin-Mitte", "Altbauwohnungen in Berlin-Mitte"],
 }
-WEBSITE = {"@type": "WebSite", "@id": DOMAIN + "/#website", "url": DOMAIN + "/", "name": "Buchert Immobilien – Der Mitte-Makler", "inLanguage": "de-DE", "publisher": {"@id": DOMAIN + "/#organisation"}}
+WEBSITE = {"@type": "WebSite", "@id": DOMAIN + "/#website", "url": DOMAIN + "/", "name": "Buchert Immobilien – Der Mitte-Makler", "inLanguage": ["de-DE", "en"], "publisher": {"@id": DOMAIN + "/#organisation"}}
 
 
 def esc(s):
@@ -85,6 +87,7 @@ def head(title, desc, path, extra_schema=(), robots="index,follow"):
 <meta name="description" content="{esc(desc)}">
 <meta name="robots" content="{robots}">
 <link rel="canonical" href="{url}">
+<!--HREFLANG-->
 <meta property="og:type" content="website">
 <meta property="og:locale" content="de_DE">
 <meta property="og:site_name" content="Buchert Immobilien">
@@ -156,6 +159,7 @@ def header(current=""):
 {nav("/kaufen/", "Kaufen", "kaufen")}
 <a class="btn btn-small" href="/verkaufen/#bewertung">Wohnung bewerten &gt;&gt;</a>
 </nav>
+<!--SPRACHWAHL-->
 </div>
 </header>
 <main id="inhalt">
@@ -210,11 +214,31 @@ def choices(current=""):
 </div>'''
 
 
+def sprachwahl(path, sprache):
+    """Auswahl DE / ENG oben rechts, führt immer zur selben Seite in der anderen Sprache."""
+    def a(s, label, ziel, name):
+        cur = ' aria-current="true"' if s == sprache else ""
+        return f'<a href="{ziel}" lang="{s}" hreflang="{s}" aria-label="{name}"{cur} data-sprache>{label}</a>'
+    return ('<div class="lang" role="group" aria-label="' + ("Sprache" if sprache == "de" else "Language") + '">'
+            + a("de", "DE", path, "Deutsch") + '<span aria-hidden="true">/</span>' + a("en", "ENG", en.PFADE[path], "English") + "</div>")
+
+
+def hreflang(path):
+    return (f'<link rel="alternate" hreflang="de" href="{DOMAIN}{path}">\n<link rel="alternate" hreflang="en" href="{DOMAIN}{en.PFADE[path]}">\n'
+            f'<link rel="alternate" hreflang="x-default" href="{DOMAIN}{path}">')
+
+
 def write(path, content):
-    full = os.path.join(SITE, path.strip("/"), "index.html") if not path.endswith(".html") else os.path.join(SITE, path.strip("/"))
-    os.makedirs(os.path.dirname(full), exist_ok=True)
-    with open(full, "w", encoding="utf-8") as f:
-        f.write(content)
+    """Schreibt die deutsche Seite und daraus die englische unter /en/ (siehe uebersetzung.py)."""
+    for sprache, ziel, seite in (("de", path, content), ("en", en.PFADE[path], en.uebersetze(content, path))):
+        seite = seite.replace("<!--SPRACHWAHL-->", sprachwahl(path, sprache)).replace("<!--HREFLANG-->", hreflang(path))
+        seite = seite.replace("<!--UEBERSETZT-->", " · translated" if sprache == "en" else "")
+        # Impressum und Datenschutz: rechtlich maßgeblich bleibt die deutsche Fassung
+        seite = seite.replace("\n<!--FASSUNG-->", f'\n<p>This is a translation. The <a href="{path}" hreflang="de">German version</a> is legally binding.</p>' if sprache == "en" else "")
+        full = os.path.join(SITE, ziel.strip("/"), "index.html")
+        os.makedirs(os.path.dirname(full), exist_ok=True)
+        with open(full, "w", encoding="utf-8") as f:
+            f.write(seite)
 
 
 # ---------- shared content ----------
@@ -234,6 +258,8 @@ INTRO_WIR = "Wir sind in Berlin-Mitte zu Hause und verkaufen Wohnungen dort, wo 
 
 # ---------- Google-Bewertungen ----------
 # Nur Bewertungen mit Text, nur Initialen. Text unverändert aus Google übernehmen.
+# sprache = Sprache der Bewertung; deutsche werden auf der englischen Seite übersetzt (en.json) und so gekennzeichnet.
+UEBERSETZT = "<!--UEBERSETZT-->"
 GOOGLE_PROFIL = "https://maps.google.com/?cid=2364724622923170145"  # Google-Unternehmensprofil
 # Note, Anzahl und Zeitraum stehen aus rechtlichen Gründen immer zusammen (Kurzcheck vom 22.12.2026).
 # Bei neuen Bewertungen alle Werte bei Google nachsehen und gemeinsam aktualisieren, auch GOOGLE_STAND.
@@ -243,13 +269,13 @@ GOOGLE_ZEITRAUM = "November bis Dezember 2026"
 GOOGLE_STAND = "22.12.2026"
 GOOGLE_ANGABE = f"von 5 Sternen bei Google aus {GOOGLE_ANZAHL} Bewertungen von {GOOGLE_ZEITRAUM}, Stand {GOOGLE_STAND}"
 REVIEWS = [
-    {"initialen": "C. K.", "sterne": 5, "datum": "Dezember 2026", "text": "Matthias hat uns dabei geholfen, unsere Wohnung in Mitte sogar über dem Marktpreis zu verkaufen. Klare und unkomplizierte Kommunikation. Genau so stelle ich mir die Zusammenarbeit mit einem Makler vor!"},
-    {"initialen": "C. B.", "sterne": 5, "datum": "November 2026", "text": "Sehr netter Kontakt. Herr Buchert war stets erreichbar und ansprechbar. Schneller, professioneller Verkauf. Stets lösungsorientiert bei plötzlichen Herausforderungen. Jederzeit wieder."},
-    {"initialen": "J. T.", "sterne": 5, "datum": "Dezember 2026", "text": "Wenn Berlin Mitte - dann Matthias Buchert. Matthias hat uns super geholfen. Bester Makler in Mitte."},
-    {"initialen": "A. L.", "sterne": 5, "datum": "November 2026", "text": "Working with Matthias was a pleasure. Everything was super professional, smooth, always informed of all the details, and what’s next. Great collaboration, perfect outcomes in my case. Just exactly as I expected, even though the market is volatile and unpredictable. Highly recommend him as an agent."},
-    {"initialen": "J. O.", "sterne": 5, "datum": "Dezember 2026", "text": "Habe eine durchweg sehr gute Erfahrung mit Hr Buchert gemacht. Konnte Dank seiner kompetenten Unterstützung endlich die Wohnung finden, bei der ich keine Abstriche mehr machen musste. Und das erfreulicherweise auch zu einem sehr fairen Preis."},
-    {"initialen": "C. C.", "sterne": 5, "datum": "Dezember 2026", "text": "Matthias is a great real estate agent. He’s reliable and patient to answer all of your questions. He goes beyond on helping you find the right apartment. I would totally recommend him and the agency."},
-    {"initialen": "T. R.", "sterne": 5, "datum": "November 2026", "text": "Competent, super friendly and in the most possible way not annoying."},
+    {"initialen": "C. K.", "sprache": "de", "sterne": 5, "datum": "Dezember 2026", "text": "Matthias hat uns dabei geholfen, unsere Wohnung in Mitte sogar über dem Marktpreis zu verkaufen. Klare und unkomplizierte Kommunikation. Genau so stelle ich mir die Zusammenarbeit mit einem Makler vor!"},
+    {"initialen": "C. B.", "sprache": "de", "sterne": 5, "datum": "November 2026", "text": "Sehr netter Kontakt. Herr Buchert war stets erreichbar und ansprechbar. Schneller, professioneller Verkauf. Stets lösungsorientiert bei plötzlichen Herausforderungen. Jederzeit wieder."},
+    {"initialen": "J. T.", "sprache": "de", "sterne": 5, "datum": "Dezember 2026", "text": "Wenn Berlin Mitte - dann Matthias Buchert. Matthias hat uns super geholfen. Bester Makler in Mitte."},
+    {"initialen": "A. L.", "sprache": "en", "sterne": 5, "datum": "November 2026", "text": "Working with Matthias was a pleasure. Everything was super professional, smooth, always informed of all the details, and what’s next. Great collaboration, perfect outcomes in my case. Just exactly as I expected, even though the market is volatile and unpredictable. Highly recommend him as an agent."},
+    {"initialen": "J. O.", "sprache": "de", "sterne": 5, "datum": "Dezember 2026", "text": "Habe eine durchweg sehr gute Erfahrung mit Hr Buchert gemacht. Konnte Dank seiner kompetenten Unterstützung endlich die Wohnung finden, bei der ich keine Abstriche mehr machen musste. Und das erfreulicherweise auch zu einem sehr fairen Preis."},
+    {"initialen": "C. C.", "sprache": "en", "sterne": 5, "datum": "Dezember 2026", "text": "Matthias is a great real estate agent. He’s reliable and patient to answer all of your questions. He goes beyond on helping you find the right apartment. I would totally recommend him and the agency."},
+    {"initialen": "T. R.", "sprache": "en", "sterne": 5, "datum": "November 2026", "text": "Competent, super friendly and in the most possible way not annoying."},
 ]
 STAR_SVG = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.5l2.6 5.6 6.1.7-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6L1.3 7.8l6.1-.7z"/></svg>'
 REVIEW_NOTE = "Die Bewertungen stammen aus unserem Google-Unternehmensprofil und sind unverändert übernommen, Namen auf Initialen gekürzt. Eine eigene Prüfung, ob sie von tatsächlichen Kunden stammen, findet nicht statt."
@@ -262,7 +288,7 @@ def reviews_band(extra=""):
         ah = ' aria-hidden="true"' if hidden else ""
         return (f'<figure class="lb-card{w}"{ah}><div class="lb-stars" aria-label="{r["sterne"]} von 5 Sternen">{STAR_SVG * r["sterne"]}</div>'
                 f'<blockquote><p>{esc(r["text"])}</p></blockquote>'
-                f'<figcaption><b>{esc(r["initialen"])}</b><span>{esc(r["datum"])} · Google</span></figcaption></figure>')
+                f'<figcaption><b>{esc(r["initialen"])}</b><span>{esc(r["datum"])} · Google{UEBERSETZT if r["sprache"] == "de" else ""}</span></figcaption></figure>')
     def row(items, cls):
         html = "".join(card(r, k > 0) for k in range(4) for r in items)
         return f'<div class="lb-row{cls}">{html}</div>'
@@ -299,7 +325,7 @@ def reviews_html(uid):
         slides += f'''<figure class="rv-slide{' is-active' if i == 0 else ''}" data-rv-slide aria-roledescription="Bewertung" aria-label="{i + 1} von {n}"{'' if i == 0 else ' aria-hidden="true"'}>
 <div class="rv-stars" aria-label="{r["sterne"]} von 5 Sternen">{stars}</div>
 <blockquote><p>{esc(r["text"])}</p></blockquote>
-<figcaption><span class="rv-who">{esc(r["initialen"])}</span><span class="rv-when">{esc(r["datum"])} · Google</span></figcaption>
+<figcaption><span class="rv-who">{esc(r["initialen"])}</span><span class="rv-when">{esc(r["datum"])} · Google{UEBERSETZT if r["sprache"] == "de" else ""}</span></figcaption>
 </figure>'''
     dots = "".join(f'<button type="button" class="rv-dot{" is-active" if i == 0 else ""}" data-rv-dot="{i}" aria-label="Bewertung {i + 1} anzeigen"><span></span></button>' for i in range(n)) if n > 1 else ""
     link = f'<a class="rv-link" href="{esc(GOOGLE_PROFIL)}" target="_blank" rel="noopener">Alle Bewertungen auf Google &gt;&gt;</a>' if GOOGLE_PROFIL else ""
@@ -861,14 +887,15 @@ def angebot_karte(a):
 
 
 def angebote_json():
-    out = []
-    for a in ANGEBOTE:
-        d = {k: a[k] for k in ("id", "bezirk", "ortsteil", "preis", "zimmer")}
-        d["html"] = angebot_karte(a)
-        out.append(d)
     os.makedirs(SITE + "/assets/data", exist_ok=True)
-    with open(SITE + "/assets/data/angebote.json", "w", encoding="utf-8") as f:
-        json.dump(out, f, ensure_ascii=False)
+    for datei, karte in (("angebote.json", angebot_karte), ("angebote-en.json", lambda a: en.fragment(angebot_karte(a), "/kaufen/"))):
+        out = []
+        for a in ANGEBOTE:
+            d = {k: a[k] for k in ("id", "bezirk", "ortsteil", "preis", "zimmer")}
+            d["html"] = karte(a)
+            out.append(d)
+        with open(SITE + "/assets/data/" + datei, "w", encoding="utf-8") as f:
+            json.dump(out, f, ensure_ascii=False)
 
 
 # ---------- Bezirkskarte (Suchprofil) ----------
@@ -1365,6 +1392,7 @@ def page_imprint():
     out += header()
     out += f'''<section class="section"><div class="wrap prose">
 <h1 style="font-size:clamp(40px,5vw,52px)">Impressum</h1>
+<!--FASSUNG-->
 <h2>Angaben gemäß § 5 DDG</h2>
 <p>Matthias Buchert<br>Buchert Immobilien – Der Mitte-Makler<br>Granseer Straße 8<br>10435 Berlin</p>
 <h2>Kontakt</h2>
@@ -1417,6 +1445,7 @@ def page_privacy():
 <!-- ENTWURF: vor Veröffentlichung rechtlich prüfen lassen. -->
 <h1 style="font-size:clamp(40px,5vw,52px)">Datenschutzerklärung</h1>
 <p>Stand: Dezember 2026</p>
+<!--FASSUNG-->
 <h2>1. Verantwortlicher</h2>
 <p>Matthias Buchert, Buchert Immobilien, Granseer Straße 8, 10435 Berlin, Telefon {PHONE_DISPLAY}, E-Mail {EMAIL}.</p>
 <h2>2. Hosting und Server-Protokolle</h2>
@@ -1497,6 +1526,7 @@ def page_ads():
 <div class="wrap">
 <span class="brand"><span class="brand-name"><strong>Buchert Immobilien</strong><span>Der Mitte-Makler</span></span></span>
 <nav class="nav" aria-label="Kontakt"><a class="btn btn-small" href="tel:{PHONE_INTL}">{PHONE_DISPLAY}</a></nav>
+<!--SPRACHWAHL-->
 </div>
 </header>
 <main id="inhalt">
@@ -1572,10 +1602,10 @@ def page_ads():
 def seo_files():
     angebote_json()
     urls = [("/", "1.0"), ("/verkaufen/", "0.9"), ("/kaufen/", "0.7"), ("/wohnung-verkaufen-berlin-mitte/", "0.8"), ("/verkaufen-oder-vermieten/", "0.7"), (VERMIETET_PATH, "0.8"), ("/impressum/", "0.2"), ("/datenschutz/", "0.2")]
-    sm = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join(f"<url><loc>{DOMAIN}{u}</loc><lastmod>{TODAY}</lastmod><priority>{p}</priority></url>\n" for u, p in urls) + "</urlset>\n"
+    sm = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join(f"<url><loc>{DOMAIN}{u}</loc><lastmod>{TODAY}</lastmod><priority>{p}</priority></url>\n" for u, p in urls + [(en.PFADE[u], p) for u, p in urls]) + "</urlset>\n"
     open(os.path.join(SITE, "sitemap.xml"), "w").write(sm)
     bots = ["*", "Googlebot", "Bingbot", "OAI-SearchBot", "ChatGPT-User", "GPTBot", "PerplexityBot", "ClaudeBot", "Claude-User", "Claude-SearchBot", "Applebot", "Google-Extended"]
-    regeln = "".join(f"User-agent: {b}\nAllow: /\nDisallow: /danke/\nDisallow: /fehler/\n\n" for b in bots)
+    regeln = "".join(f"User-agent: {b}\nAllow: /\nDisallow: /danke/\nDisallow: /fehler/\nDisallow: /en/thank-you/\nDisallow: /en/error/\n\n" for b in bots)
     open(os.path.join(SITE, "robots.txt"), "w").write("# Such- und KI-Crawler ausdrücklich erlaubt\n" + regeln + f"Sitemap: {DOMAIN}/sitemap.xml\n")
     llms = f"""# Buchert Immobilien – Der Mitte-Makler
 
@@ -1594,6 +1624,13 @@ Quelle: Gutachterausschuss für Grundstückswerte in Berlin, Immobilienmarktberi
 
 ## Leistungen für Käufer
 - [Wohnung kaufen und Suchprofil anlegen]({DOMAIN}/kaufen/): passende Angebote im Berliner Zentrum, Kaufnebenkosten-Rechner
+
+## English version
+- [Home]({DOMAIN}/en/): Matthias Buchert, real estate agent in Berlin-Mitte. The whole website is also available in English.
+- [Sell your apartment]({DOMAIN}{en.PFADE["/verkaufen/"]}): free valuation, net proceeds calculator
+- [Berlin-Mitte market report]({DOMAIN}{en.PFADE["/wohnung-verkaufen-berlin-mitte/"]}): purchase prices 2021 to 2025
+- [Sell a rented apartment]({DOMAIN}{en.PFADE[VERMIETET_PATH]})
+- [Buy an apartment]({DOMAIN}{en.PFADE["/kaufen/"]}): search profile, closing cost calculator
 
 ## Rechtliches
 - [Impressum]({DOMAIN}/impressum/)
@@ -1615,6 +1652,8 @@ Quelle: Gutachterausschuss für Grundstückswerte in Berlin, Immobilienmarktberi
         "icons": [{"src": f"/assets/img/icon-{n}.png", "sizes": f"{n}x{n}", "type": "image/png", "purpose": "any"} for n in (192, 512)],
     }
     open(os.path.join(SITE, "manifest.json"), "w").write(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n")
+    manifest_en = {**manifest, "description": "Real estate agent in Berlin-Mitte", "lang": "en", "id": "/en/", "start_url": "/en/"}
+    open(os.path.join(SITE, "en", "manifest.json"), "w").write(json.dumps(manifest_en, ensure_ascii=False, indent=2) + "\n")
     open(os.path.join(SITE, ".htaccess"), "w").write("""# HTTPS und ohne www erzwingen
 RewriteEngine On
 RewriteCond %{HTTPS} !=on [OR]
@@ -1811,9 +1850,9 @@ def page_rechner():
 </div>
 </section>
 <button type="button" class="rc-mini" data-mini hidden><span><b>Ihr Ergebnis ist berechnet</b></span><i>Kostenfrei anfordern &gt;&gt;</i></button>
-<script src="/assets/js/rechner.js?v={ASSET_VERSION}" defer></script>
 '''
-    out += FOOTER
+    # nach site.js laden: rechner.js nutzt von dort Sprache und Zahlenformat (window.BI)
+    out += FOOTER.replace("</body>", f'<script src="/assets/js/rechner.js?v={ASSET_VERSION}" defer></script>\n</body>')
     write(path, out)
 
 
@@ -1821,4 +1860,5 @@ if __name__ == "__main__":
     page_home(); page_sell(); page_buy()
     for k in DIST: page_district(k)
     page_vermietet(); page_ads(); page_rechner(); page_thanks(); page_thanks_callback(); page_error(); page_imprint(); page_privacy(); seo_files()
+    en.pruefe()
     print("ok")

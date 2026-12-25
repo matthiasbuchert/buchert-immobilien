@@ -73,13 +73,21 @@ function freigabeHtml(string $an, string $betreff, string $entwurf, string $anfr
 
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') { back('/'); }
 
+// Englische Formulare (/en/) senden sprache=en. Matthias Buchert bekommt die Anfrage trotzdem auf Deutsch,
+// der Kunde seine Bestätigung und der Freigabe-Entwurf sind auf Englisch.
+$en = field('sprache', 2) === 'en';
+define('SEITE_DANKE', $en ? '/en/thank-you/' : '/danke/');
+define('SEITE_RUECKRUF', $en ? '/en/thank-you/callback/' : '/danke/rueckruf/');
+define('SEITE_FEHLER', $en ? '/en/error/' : '/fehler/');
+$spracheText = $en ? "Sprache: Englisch (Anfrage über die englische Website)\n" : '';
+
 // Spam-Schutz: verstecktes Feld und Mindestdauer
-if (field('website') !== '') { back('/danke/'); }
+if (field('website') !== '') { back(SEITE_DANKE); }
 $ts = (int)field('ts', 20);
-if ($ts > 0 && (time() * 1000 - $ts) < MIN_SEKUNDEN * 1000) { back('/danke/'); }
+if ($ts > 0 && (time() * 1000 - $ts) < MIN_SEKUNDEN * 1000) { back(SEITE_DANKE); }
 
 $typ = field('typ', 20);
-if (!in_array($typ, ['verkauf', 'kauf', 'kontakt', 'rueckruf', 'rechner'], true)) { back('/fehler/'); }
+if (!in_array($typ, ['verkauf', 'kauf', 'kontakt', 'rueckruf', 'rechner'], true)) { back(SEITE_FEHLER); }
 
 // ---------- Rückruftermin ----------
 if ($typ === 'rueckruf') {
@@ -89,23 +97,25 @@ if ($typ === 'rueckruf') {
     $tageszeit = field('tageszeit', 20);
     $d = DateTime::createFromFormat('Y-m-d', $datum);
     $morgen = (new DateTime('tomorrow'))->setTime(0, 0);
-    if (!$d || $d < $morgen || $d->format('N') === '7') { back('/fehler/'); }
+    if (!$d || $d < $morgen || $d->format('N') === '7') { back(SEITE_FEHLER); }
     if ($zeit !== '') {
-        if (!preg_match('/^([01]\d|20):[0-5]\d$/', $zeit) || $zeit < '08:00' || $zeit > '20:00') { back('/fehler/'); }
+        if (!preg_match('/^([01]\d|20):[0-5]\d$/', $zeit) || $zeit < '08:00' || $zeit > '20:00') { back(SEITE_FEHLER); }
         $wann = 'um ' . $zeit . ' Uhr';
     } elseif (in_array($tageszeit, ['Vormittag', 'Nachmittag'], true)) {
         $wann = $tageszeit === 'Vormittag' ? 'vormittags zwischen 8 und 12 Uhr' : 'nachmittags zwischen 12 und 20 Uhr';
-    } else { back('/fehler/'); }
+    } else { back(SEITE_FEHLER); }
     $tage = ['', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
     $datumText = $tage[(int)$d->format('N')] . ', ' . $d->format('d.m.Y');
     $name = field('name', 120);
     $email = field('email', 200);
-    if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) { back('/fehler/'); }
+    if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) { back(SEITE_FEHLER); }
     $text = "Rückrufwunsch zur Anfrage $ref\n\nTermin: $datumText, $wann\n"
-        . ($name !== '' ? "Name: $name\n" : '') . ($email !== '' ? "E-Mail: $email\n" : '');
-    if (!sende(EMPFAENGER, "Rückrufwunsch $ref: $datumText, $wann", $text, $email)) { back('/fehler/'); }
-    if ($email !== '') { sendeKunde($email, $name, kundenVorlage('rueckruf', ['ref' => $ref, 'datum' => $datumText, 'wann' => $wann])); }
-    back('/danke/rueckruf/');
+        . ($name !== '' ? "Name: $name\n" : '') . ($email !== '' ? "E-Mail: $email\n" : '') . $spracheText;
+    if (!sende(EMPFAENGER, "Rückrufwunsch $ref: $datumText, $wann", $text, $email)) { back(SEITE_FEHLER); }
+    if ($email !== '') { sendeKunde($email, $name, $en
+        ? kundenVorlageEn('rueckruf', ['ref' => $ref, 'datum' => $d->format('l, j F Y'), 'wann' => $zeit !== '' ? "at $zeit" : ($tageszeit === 'Vormittag' ? 'in the morning, between 8 am and 12 noon' : 'in the afternoon, between 12 noon and 8 pm')])
+        : kundenVorlage('rueckruf', ['ref' => $ref, 'datum' => $datumText, 'wann' => $wann])); }
+    back(SEITE_RUECKRUF);
 }
 
 // ---------- Kontaktdaten prüfen ----------
@@ -113,10 +123,10 @@ $name = field('name', 120);
 $email = field('email', 200);
 $tel = field('telefon', 40);
 $einw = field('einwilligung', 5);
-if (mb_strlen($name) < 3) { back('/fehler/'); }
-if (!filter_var($email, FILTER_VALIDATE_EMAIL)) { back('/fehler/'); }
-if (strlen(preg_replace('/\D/', '', $tel)) < 6 || preg_match('/[^0-9+ ()\/\-]/', $tel)) { back('/fehler/'); }
-if ($einw !== 'ja') { back('/fehler/'); }
+if (mb_strlen($name) < 3) { back(SEITE_FEHLER); }
+if (!filter_var($email, FILTER_VALIDATE_EMAIL)) { back(SEITE_FEHLER); }
+if (strlen(preg_replace('/\D/', '', $tel)) < 6 || preg_match('/[^0-9+ ()\/\-]/', $tel)) { back(SEITE_FEHLER); }
+if ($einw !== 'ja') { back(SEITE_FEHLER); }
 
 $ref = strtoupper(substr(bin2hex(random_bytes(4)), 0, 6));
 $zeitpunkt = date('d.m.Y H:i');
@@ -124,7 +134,7 @@ $freigabeBetreff = $freigabeText = ''; // nur gefüllt, wenn ein berechnetes Erg
 
 if ($typ === 'verkauf') {
     $adresse = field('adresse', 200);
-    if ($adresse === '' || field('flaeche', 20) === '') { back('/fehler/'); }
+    if ($adresse === '' || field('flaeche', 20) === '') { back(SEITE_FEHLER); }
     $w = fn(string $k) => field($k) !== '' ? field($k) : '–';
     // Zusatzangaben nur bei vermieteten Wohnungen
     $miete = '';
@@ -141,7 +151,7 @@ if ($typ === 'verkauf') {
         . "KONTAKT\nName: $name\nE-Mail: $email\nTelefon: $tel\n" . "Einwilligung zur Kontaktaufnahme: ja\n";
 } elseif ($typ === 'rechner') {
     $adresse = field('adresse', 200);
-    if (mb_strlen($adresse) < 6) { back('/fehler/'); }
+    if (mb_strlen($adresse) < 6) { back(SEITE_FEHLER); }
     $anliegen = field('anliegen', 60) === 'Ergebnis und Beratung' ? 'Ergebnis und Beratung' : 'Ergebnis und Marktwertberechnung';
     $w = fn(string $k) => field($k) !== '' ? field($k) : '–';
     $msErgebnis = field('ms_ergebnis', 600);
@@ -164,6 +174,21 @@ if ($typ === 'verkauf') {
         . ($anliegen === 'Ergebnis und Beratung'
             ? "Ich melde mich persönlich bei Ihnen, um das Ergebnis mit Ihnen durchzugehen.\n\n"
             : "Ihr Ergebnis beruht auf Ihrem geschätzten Marktwert. Den aktuellen Marktwert Ihrer Wohnung berechne ich Ihnen gesondert und melde mich dazu persönlich bei Ihnen.\n\n");
+    if ($en) {
+        // Entwurf auf Englisch. Die Rechnertexte liefert rechner.js zusätzlich auf Englisch mit.
+        $quelleWert = ['Grob geschätzt' => 'rough estimate', 'Aus einer Bewertung' => 'from a valuation'][field('wertquelle')] ?? '–';
+        $z = fn(string $k) => field($k) !== '' ? '€' . zahlEn(field($k)) : '–';
+        $msEn = field('ms_ergebnis_en', 600);
+        $freigabeBetreff = 'Your result: sell or rent out';
+        $freigabeText = "Dear $name,\n\nThank you for your enquiry about the apartment at $adresse. I have checked your result from the calculator.\n\n"
+            . "YOUR RESULT: SELL OR RENT OUT\n" . $w('ergebnis_en') . "\n"
+            . ($msEn !== '' ? "\nPERMITTED RENT ACCORDING TO THE 2026 RENT INDEX (MIETSPIEGEL)\n$msEn\n" : '')
+            . "\nYour details: market value " . $z('r_wert') . " ($quelleWert), rent excl. utilities " . $z('r_miete') . " per month, costs not chargeable to the tenant " . $z('r_kosten') . " per month, purchased in " . $w('r_kaufjahr') . " for " . $z('r_kaufpreis') . ".\n"
+            . "\nAll information is for guidance only and provided without guarantee. Simplified model calculation, not tax, legal or investment advice.\n\n"
+            . ($anliegen === 'Ergebnis und Beratung'
+                ? "I will contact you personally to go through the result with you.\n\n"
+                : "Your result is based on your estimated market value. I will calculate the current market value of your apartment separately and contact you about it personally.\n\n");
+    }
     $typ = 'verkauf'; // Danke-Seite und Conversion wie bei der Bewertungsanfrage
 } elseif ($typ === 'kontakt') {
     $thema = field('thema', 80) ?: 'Allgemeine Anfrage';
@@ -174,13 +199,15 @@ if ($typ === 'verkauf') {
         . "KONTAKT\nName: $name\nE-Mail: $email\nTelefon: $tel\nEinwilligung zur Kontaktaufnahme: ja\n";
 } else {
     $bezirke = field('bezirke', 200);
-    if (field('budget', 30) === '' || $bezirke === '') { back('/fehler/'); }
+    if (field('budget', 30) === '' || $bezirke === '') { back(SEITE_FEHLER); }
     $betreff = "Neues Suchprofil $ref: $bezirke";
     $text = "Neues Suchprofil über buchert-immobilien.de\nReferenz: $ref\nEingang: $zeitpunkt\n\n"
         . "SUCHE\nBezirke: $bezirke\nZimmer ab: " . field('zimmer', 20) . "\nWohnfläche ab: " . field('flaeche', 20) . " m²\nWünsche: " . field('wuensche')
         . "\nKaufpreis bis: " . field('budget', 30) . " €\nFinanzierung: " . (field('finanzierung') !== '' ? field('finanzierung') : '–') . "\nUmzug: " . field('umzug') . "\n\n"
         . "KONTAKT\nName: $name\nE-Mail: $email\nTelefon: $tel\nEinwilligung zur Kontaktaufnahme: ja\n";
 }
+
+$text .= $spracheText;
 
 // Herkunft der Anfrage (Kampagnen-Kennzeichnung aus der Werbe-URL, Einstiegsseite)
 $quelle = field('quelle', 300);
@@ -190,6 +217,7 @@ if ($quelle !== '') {
 }
 $gruss = "Herzliche Grüße\nMatthias Buchert\nBuchert Immobilien – Der Mitte-Makler\nGranseer Straße 8, 10435 Berlin\nTelefon 0151 44241999\nhttps://buchert-immobilien.de\n\n"
     . "Sie haben diese E-Mail erhalten, weil Sie auf buchert-immobilien.de eine Anfrage gestellt haben. Ihre Einwilligung können Sie jederzeit per Antwort auf diese E-Mail widerrufen.";
+if ($en) { $gruss = MAIL_GRUSS_EN . MAIL_HINWEIS_EN; }
 
 // Berechnete Ergebnisse: Entwurf zur Freigabe oben in die E-Mail an Matthias Buchert setzen
 $html = '';
@@ -200,12 +228,12 @@ if ($freigabeText !== '') {
     $text = "BITTE FREIGEBEN\nDer Kunde hat bisher nur eine Eingangsbestätigung ohne Zahlen erhalten. Zum Freigeben den folgenden Text prüfen und an $email senden.\n\n"
         . "Betreff: $freigabeBetreff\n\n$freigabeText\n\n----------------------------------------\n\n$text";
 }
-if (!sende(EMPFAENGER, $betreff, $text, $email, $html)) { back('/fehler/'); }
+if (!sende(EMPFAENGER, $betreff, $text, $email, $html)) { back(SEITE_FEHLER); }
 
 // Automatische E-Mail an den Kunden: nur Eingangsbestätigung, niemals berechnete Werte
 $angaben = ['ref' => $ref, 'bezirke' => field('bezirke', 200), 'anliegen' => $anliegen ?? ''];
 foreach (['adresse', 'flaeche', 'zimmer', 'baujahr', 'zustand', 'nutzung', 'zeitpunkt', 'budget', 'finanzierung', 'umzug', 'thema'] as $k) { $angaben[$k] = field($k, 200); }
-sendeKunde($email, $name, kundenVorlage(field('typ', 20), $angaben));
+sendeKunde($email, $name, $en ? kundenVorlageEn(field('typ', 20), $angaben) : kundenVorlage(field('typ', 20), $angaben));
 
 $ziel = ['t' => $typ, 'ref' => $ref];
 if (field('typ', 20) === 'rechner') { $ziel['q'] = 'rechner'; }
@@ -215,4 +243,4 @@ if ($typ === 'kauf') {
     $ziel['max'] = preg_replace('/\D/', '', field('budget', 30));
     $ziel['zi'] = preg_replace('/\D/', '', field('zimmer', 20));
 }
-back('/danke/?' . http_build_query($ziel));
+back(SEITE_DANKE . '?' . http_build_query($ziel));

@@ -20,6 +20,13 @@ Quelle: Gutachterausschuss für Grundstückswerte in Berlin, Immobilienmarktberi
 ## Leistungen für Käufer
 - [Wohnung kaufen und Suchprofil anlegen](https://buchert-immobilien.de/kaufen/): passende Angebote im Berliner Zentrum, Kaufnebenkosten-Rechner
 
+## English version
+- [Home](https://buchert-immobilien.de/en/): Matthias Buchert, real estate agent in Berlin-Mitte. The whole website is also available in English.
+- [Sell your apartment](https://buchert-immobilien.de/en/sell/): free valuation, net proceeds calculator
+- [Berlin-Mitte market report](https://buchert-immobilien.de/en/sell-apartment-berlin-mitte/): purchase prices 2021 to 2025
+- [Sell a rented apartment](https://buchert-immobilien.de/en/sell-rented-apartment/)
+- [Buy an apartment](https://buchert-immobilien.de/en/buy/): search profile, closing cost calculator
+
 ## Rechtliches
 - [Impressum](https://buchert-immobilien.de/impressum/)
 - [Datenschutz](https://buchert-immobilien.de/datenschutz/)

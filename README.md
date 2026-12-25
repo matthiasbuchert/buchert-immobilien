@@ -7,6 +7,8 @@ Statische Website von Buchert Immobilien – Der Mitte-Makler. Stand: 18.12.2026
 | Ordner / Datei | Inhalt |
 | --- | --- |
 | `build/build.py` | Generator: erzeugt alle HTML-Seiten, die Sitemap und `llms.txt` in `site/` |
+| `build/uebersetzung.py` | Erzeugt aus jeder deutschen Seite die englische Fassung unter `site/en/` |
+| `build/en.json` | Alle englischen Übersetzungen (deutscher Text → englischer Text) |
 | `build/bezirke-svg.json` | Kartendaten der Berliner Bezirke |
 | `site/` | Fertige Website, genau so, wie sie auf IONOS im Ordner `/Immo` liegt |
 | `site/assets/css/site.css` | Alle Styles (wird direkt bearbeitet, nicht generiert) |

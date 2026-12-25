@@ -3,60 +3,84 @@ User-agent: *
 Allow: /
 Disallow: /danke/
 Disallow: /fehler/
+Disallow: /en/thank-you/
+Disallow: /en/error/
 
 User-agent: Googlebot
 Allow: /
 Disallow: /danke/
 Disallow: /fehler/
+Disallow: /en/thank-you/
+Disallow: /en/error/
 
 User-agent: Bingbot
 Allow: /
 Disallow: /danke/
 Disallow: /fehler/
+Disallow: /en/thank-you/
+Disallow: /en/error/
 
 User-agent: OAI-SearchBot
 Allow: /
 Disallow: /danke/
 Disallow: /fehler/
+Disallow: /en/thank-you/
+Disallow: /en/error/
 
 User-agent: ChatGPT-User
 Allow: /
 Disallow: /danke/
 Disallow: /fehler/
+Disallow: /en/thank-you/
+Disallow: /en/error/
 
 User-agent: GPTBot
 Allow: /
 Disallow: /danke/
 Disallow: /fehler/
+Disallow: /en/thank-you/
+Disallow: /en/error/
 
 User-agent: PerplexityBot
 Allow: /
 Disallow: /danke/
 Disallow: /fehler/
+Disallow: /en/thank-you/
+Disallow: /en/error/
 
 User-agent: ClaudeBot
 Allow: /
 Disallow: /danke/
 Disallow: /fehler/
+Disallow: /en/thank-you/
+Disallow: /en/error/
 
 User-agent: Claude-User
 Allow: /
 Disallow: /danke/
 Disallow: /fehler/
+Disallow: /en/thank-you/
+Disallow: /en/error/
 
 User-agent: Claude-SearchBot
 Allow: /
 Disallow: /danke/
 Disallow: /fehler/
+Disallow: /en/thank-you/
+Disallow: /en/error/
 
 User-agent: Applebot
 Allow: /
 Disallow: /danke/
 Disallow: /fehler/
+Disallow: /en/thank-you/
+Disallow: /en/error/
 
 User-agent: Google-Extended
 Allow: /
 Disallow: /danke/
 Disallow: /fehler/
+Disallow: /en/thank-you/
+Disallow: /en/error/
 
 Sitemap: https://buchert-immobilien.de/sitemap.xml

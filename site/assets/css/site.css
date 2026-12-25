@@ -1277,3 +1277,23 @@ body.photo main>#vm-cta{background:rgba(0,0,0,.35);color:#fff;padding:140px 0}
 /* Anzahl, Zeitraum und Stand der Google-Note auf der Landingpage */
 .lp-stars-q{margin:0 0 4px;font-size:12.5px;line-height:1.45;color:rgba(255,255,255,.8);text-align:center}
 @media (max-width:900px){.lp-stars-q{text-align:left}}
+
+/* ---------- Sprachauswahl DE / ENG (oben rechts) ---------- */
+.lang{display:inline-flex;align-items:center;gap:2px;font-size:14px;font-weight:600;line-height:1}
+.lang a{display:inline-flex;align-items:center;justify-content:center;min-width:34px;min-height:44px;padding:0 5px;color:inherit;text-decoration:none;opacity:.62;transition:opacity .2s}
+.lang a[aria-current]{opacity:1;text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:2px}
+.lang a:hover,.lang a:focus-visible{opacity:1}
+.lang span{opacity:.5}
+.site-header .nav{margin-left:auto}
+html[lang="en"] .more-tile span::after{content:"Open map >>"}
+@media (max-width:700px){
+  .site-header .wrap{position:relative}
+  .site-header .lang{position:absolute;top:8px;right:14px}
+  .site-header .nav{margin-left:0;flex-basis:100%}
+  .prose h1,.prose h2{overflow-wrap:anywhere;hyphens:auto}
+}
+@media (max-width:360px){
+  .brand-name strong{font-size:21px}
+  .brand-name span{font-size:10px;letter-spacing:.16em}
+  body.home .brand-name,body.photo .brand-name{padding-right:14px}
+}
