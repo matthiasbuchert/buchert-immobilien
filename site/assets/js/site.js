@@ -2,11 +2,34 @@
 (function () {
   "use strict";
 
+  // Englische Seiten (/en/): Texte über L("deutsch", "englisch"), Zahlen in englischer Schreibweise
+  var EN = document.documentElement.lang === "en";
+  var L = function (de, en) { return EN ? en : de; };
+  // Eingabe → Zahl. Auf Englisch ist das Komma das Tausenderzeichen; "450.000" wird trotzdem als 450000 verstanden.
   var num = function (v) {
-    var n = parseFloat(String(v).replace(/\./g, "").replace(",", "."));
+    v = String(v).replace(/[\s€]/g, "");
+    if (EN) v = /^\d{1,3}(\.\d{3})+$/.test(v) ? v.replace(/\./g, "") : v.replace(/,/g, "");
+    else v = v.replace(/\./g, "").replace(",", ".");
+    var n = parseFloat(v);
     return isFinite(n) ? n : 0;
   };
-  var eur = function (n) { return Math.round(n).toLocaleString("de-DE") + " €"; };
+  var eur = function (n) { return EN ? "€" + Math.round(n).toLocaleString("en-GB") : Math.round(n).toLocaleString("de-DE") + " €"; };
+  var tausender = function (n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, L(".", ",")); };
+  window.BI = { EN: EN, L: L, num: num };
+
+  // Sprachwechsel: Angaben in der Adresse (z. B. Herkunft, Referenz) mitnehmen
+  document.querySelectorAll("a[data-sprache]").forEach(function (a) {
+    a.addEventListener("click", function () { a.href = a.pathname + location.search + location.hash; });
+  });
+
+  // Englische Formulare: Zahlen in deutscher Schreibweise senden, damit sie in der Anfrage eindeutig sind
+  if (EN) document.addEventListener("formdata", function (e) {
+    e.target.querySelectorAll('input[inputmode="numeric"][name],input[inputmode="decimal"][name]').forEach(function (i) {
+      if (!i.disabled && /^[\d.,\s€]*\d[\d.,\s€]*$/.test(i.value) && !/jahr|seit/.test(i.name)) {
+        e.formData.set(i.name, num(i.value).toLocaleString("de-DE", { maximumFractionDigits: 2 }));
+      }
+    });
+  });
 
   // Zeitstempel gegen Spam-Bots
   document.querySelectorAll('input[name="ts"]').forEach(function (i) { i.value = String(Date.now()); });
@@ -29,7 +52,7 @@
       });
       var sel = Array.prototype.filter.call(others, function (i) { return i.checked; }).map(function (i) { return i.value; });
       det.classList.toggle("has-sel", sel.length > 0);
-      lab.textContent = sel.length ? sel.join(", ") : "Auf der Karte wählen";
+      lab.textContent = sel.length ? sel.join(", ") : L("Auf der Karte wählen", "Choose on the map");
     }
     function open() { det.open = true; document.body.classList.add("map-open"); var x = det.querySelector(".more-x"); if (x) x.focus(); sync(); }
     function close() { det.open = false; document.body.classList.remove("map-open"); summary.focus(); }
@@ -76,7 +99,7 @@
       var box = cf.querySelector("[data-errors]");
       if (!cf.checkValidity()) {
         e.preventDefault();
-        box.textContent = "Bitte geben Sie Name, E-Mail-Adresse und Telefonnummer an und bestätigen Sie die Einwilligung.";
+        box.textContent = L("Bitte geben Sie Name, E-Mail-Adresse und Telefonnummer an und bestätigen Sie die Einwilligung.", "Please enter your name, email address and phone number and confirm your consent.");
         box.hidden = false;
       }
     });
@@ -132,7 +155,6 @@
   // ---------- Marktdaten: Zahlen hochzählen ----------
   document.querySelectorAll("[data-mk]").forEach(function (mk) {
     var still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    var fmt = function (n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "."); };
     function run() {
       mk.classList.add("mk-in");
       if (still) return;
@@ -141,7 +163,7 @@
         function step(t) {
           if (!t0) t0 = t;
           var p = Math.min((t - t0) / dur, 1), e = 1 - Math.pow(1 - p, 3);
-          el.textContent = fmt(Math.round(end * e));
+          el.textContent = tausender(Math.round(end * e));
           if (p < 1) requestAnimationFrame(step);
         }
         el.textContent = "0"; requestAnimationFrame(step);
@@ -186,6 +208,7 @@
   // ---------- Einwilligung, Statistik (Google Analytics, Microsoft Clarity) und Google Ads ----------
   // Ohne Einwilligung wird nichts davon geladen. window.biTrack(name, daten) meldet Ereignisse nur mit Statistik-Einwilligung.
   window.biTrack = function () {};
+  var DANKE = /^\/(danke|en\/thank-you)\/$/;
   (function () {
     var cfg = window.BI_ADS; if (!cfg || !(cfg.id || cfg.ga || cfg.clarity)) return;
     var hatStat = !!(cfg.ga || cfg.clarity), hatAds = !!cfg.id;
@@ -233,7 +256,7 @@
         adsOn = true; gtag("config", cfg.id);
         // Conversion für Google Ads: Danke-Seite nach einer Bewertungsanfrage
         var q = new URLSearchParams(location.search);
-        if (location.pathname.indexOf("/danke") === 0 && q.get("t") === "verkauf" && cfg.verkauf) gtag("event", "conversion", { send_to: cfg.id + "/" + cfg.verkauf, transaction_id: q.get("ref") || "" });
+        if (DANKE.test(location.pathname) && q.get("t") === "verkauf" && cfg.verkauf) gtag("event", "conversion", { send_to: cfg.id + "/" + cfg.verkauf, transaction_id: q.get("ref") || "" });
       }
     }
     function ladeClarity() {
@@ -259,8 +282,10 @@
         if (statLaeuft) return; statLaeuft = true;
         // Abschluss auf den Danke-Seiten
         var q = new URLSearchParams(location.search);
-        if (location.pathname === "/danke/" && q.get("t")) biTrack("generate_lead", { formular: q.get("q") === "rechner" ? "rechner" : q.get("t") });
-        if (location.pathname === "/danke/rueckruf/") biTrack("rueckruf_termin");
+        // Nicht doppelt zählen, wenn jemand auf der Danke-Seite nur die Sprache wechselt
+        var vonDanke = false; try { vonDanke = DANKE.test(new URL(document.referrer).pathname); } catch (e) {}
+        if (DANKE.test(location.pathname) && q.get("t") && !vonDanke) biTrack("generate_lead", { formular: q.get("q") === "rechner" ? "rechner" : q.get("t") });
+        if (/^\/(danke\/rueckruf|en\/thank-you\/callback)\/$/.test(location.pathname)) biTrack("rueckruf_termin");
       }
     }
 
@@ -273,7 +298,7 @@
       setzeOkText();
       box.hidden = false; if (okBtn) okBtn.focus();
     }
-    function setzeOkText() { if (okBtn) okBtn.textContent = opts && !opts.hidden ? "Auswahl speichern" : "Alle akzeptieren"; }
+    function setzeOkText() { if (okBtn) okBtn.textContent = opts && !opts.hidden ? L("Auswahl speichern", "Save selection") : L("Alle akzeptieren", "Accept all"); }
     function schliesse() { if (box) box.hidden = true; }
     function entscheide(s, m) {
       var vorher = stand();
@@ -335,7 +360,7 @@
       steps.forEach(function (s, k) { s.classList.toggle("active", k === i); });
       cur = i;
       if (title) title.textContent = steps[i].getAttribute("data-title");
-      if (label) label.textContent = "Schritt " + (i + 1) + " von " + steps.length;
+      if (label) label.textContent = L("Schritt ", "Step ") + (i + 1) + L(" von ", " of ") + steps.length;
       if (bar) bar.style.width = ((i + 1) / steps.length * 100) + "%";
       steps[i].querySelectorAll("[data-back]").forEach(function (b) { b.hidden = i === 0; });
       hideErrors();
@@ -379,14 +404,15 @@
     }
     function messageFor(el) {
       var n = el.name;
-      if (n === "name") return "Bitte geben Sie Ihren Vor- und Nachnamen an.";
-      if (n === "email") return "Bitte prüfen Sie Ihre E-Mail-Adresse.";
-      if (n === "telefon") return "Bitte geben Sie eine gültige Telefonnummer an.";
-      if (n === "einwilligung") return "Bitte bestätigen Sie die Einwilligung.";
-      if (n === "adresse") return "Bitte geben Sie die Adresse der Wohnung an.";
-      if (n === "zeitpunkt" || n === "umzug" || n === "zimmer") return "Bitte wählen Sie eine Antwort.";
+      if (n === "name") return L("Bitte geben Sie Ihren Vor- und Nachnamen an.", "Please enter your first and last name.");
+      if (n === "email") return L("Bitte prüfen Sie Ihre E-Mail-Adresse.", "Please check your email address.");
+      if (n === "telefon") return L("Bitte geben Sie eine gültige Telefonnummer an.", "Please enter a valid phone number.");
+      if (n === "einwilligung") return L("Bitte bestätigen Sie die Einwilligung.", "Please confirm your consent.");
+      if (n === "adresse") return L("Bitte geben Sie die Adresse der Wohnung an.", "Please enter the address of the apartment.");
+      if (n === "zeitpunkt" || n === "umzug" || n === "zimmer") return L("Bitte wählen Sie eine Antwort.", "Please choose an answer.");
       var l = form.querySelector('label[for="' + el.id + '"]');
-      return "Bitte füllen Sie das Feld „" + (l ? l.textContent.replace(/\*.*$/, "").trim() : "Pflichtfeld") + "“ aus.";
+      var feld = l ? l.textContent.replace(/\*.*$/, "").trim() : L("Pflichtfeld", "Required field");
+      return L("Bitte füllen Sie das Feld „" + feld + "“ aus.", "Please fill in the field “" + feld + "”.");
     }
     function validate(step) {
       var errs = [], seen = {};
@@ -400,7 +426,7 @@
         if (bad) { errs.push(messageFor(el)); seen[el.name] = true; }
       });
       var min = step.getAttribute("data-min-checked");
-      if (min && !step.querySelector('input[name="' + min + '"]:checked')) errs.push("Bitte wählen Sie mindestens einen Bezirk.");
+      if (min && !step.querySelector('input[name="' + min + '"]:checked')) errs.push(L("Bitte wählen Sie mindestens einen Bezirk.", "Please select at least one district."));
       return errs;
     }
 
@@ -486,10 +512,10 @@
   var params = new URLSearchParams(location.search);
   var t = params.get("t");
   var text = document.querySelector("[data-thanks-text]");
-  if (text && t === "verkauf") text.textContent = "Eine Bestätigung erhalten Sie per E-Mail.";
-  if (text && t === "kontakt") text.textContent = "Eine Bestätigung erhalten Sie per E-Mail.";
-  if (text && params.get("q") === "rechner") text.textContent = "Ich prüfe Ihr Ergebnis persönlich und sende es Ihnen innerhalb von 24 Stunden per E-Mail. Schauen Sie bitte auch im Spam-Ordner nach.";
-  if (text && t === "kauf") text.textContent = "Ihr Suchprofil ist angelegt. Passende Angebote erhalten Sie per E-Mail.";
+  if (text && t === "verkauf") text.textContent = L("Eine Bestätigung erhalten Sie per E-Mail.", "You will receive a confirmation by email.");
+  if (text && t === "kontakt") text.textContent = L("Eine Bestätigung erhalten Sie per E-Mail.", "You will receive a confirmation by email.");
+  if (text && params.get("q") === "rechner") text.textContent = L("Ich prüfe Ihr Ergebnis persönlich und sende es Ihnen innerhalb von 24 Stunden per E-Mail. Schauen Sie bitte auch im Spam-Ordner nach.", "I check your result personally and send it to you by email within 24 hours. Please also check your spam folder.");
+  if (text && t === "kauf") text.textContent = L("Ihr Suchprofil ist angelegt. Passende Angebote erhalten Sie per E-Mail.", "Your search profile has been created. You will receive matching offers by email.");
 
   // ---------- Passende Angebote nach dem Suchprofil ----------
   var offers = document.querySelector("[data-offers]");
@@ -497,7 +523,7 @@
     var bz = (params.get("bz") || "").split(",").map(function (x) { return x.trim(); }).filter(Boolean);
     var max = parseInt(params.get("max") || "0", 10);
     var zi = parseInt(params.get("zi") || "0", 10);
-    fetch("/assets/data/angebote.json", { cache: "no-cache" }).then(function (r) { return r.json(); }).then(function (all) {
+    fetch(L("/assets/data/angebote.json", "/assets/data/angebote-en.json"), { cache: "no-cache" }).then(function (r) { return r.json(); }).then(function (all) {
       if (!all.length) return;
       var fit = all.filter(function (a) {
         var lage = !bz.length || bz.indexOf(a.bezirk) > -1 || bz.indexOf(a.ortsteil) > -1;
@@ -509,10 +535,10 @@
       var txt = offers.querySelector("[data-offers-text]");
       var ttl = offers.querySelector("[data-offers-title]");
       if (fit.length) {
-        txt.textContent = fit.length === 1 ? "Diese Wohnung passt zu Ihrem Suchprofil." : "Diese Wohnungen passen zu Ihrem Suchprofil.";
+        txt.textContent = fit.length === 1 ? L("Diese Wohnung passt zu Ihrem Suchprofil.", "This apartment matches your search profile.") : L("Diese Wohnungen passen zu Ihrem Suchprofil.", "These apartments match your search profile.");
       } else {
-        ttl.textContent = "Aktuell in der Vermarktung";
-        txt.textContent = "Gerade passt keine Wohnung genau zu Ihrem Suchprofil. Sobald etwas Passendes hereinkommt, melden wir uns. Das bieten wir aktuell an:";
+        ttl.textContent = L("Aktuell in der Vermarktung", "Currently on the market");
+        txt.textContent = L("Gerade passt keine Wohnung genau zu Ihrem Suchprofil. Sobald etwas Passendes hereinkommt, melden wir uns. Das bieten wir aktuell an:", "No apartment matches your search profile exactly right now. We will be in touch as soon as something suitable comes in. This is what we currently offer:");
         fit = all;
       }
       list.innerHTML = fit.map(function (a) { return a.html; }).join("");
@@ -546,15 +572,15 @@
     setMode(false);
     cb.addEventListener("submit", function (e) {
       var errs = [], v = date.value;
-      if (!v) errs.push("Bitte wählen Sie einen Tag.");
-      else if (v < min) errs.push("Bitte wählen Sie einen Tag ab morgen.");
-      else if (new Date(v + "T12:00").getDay() === 0) errs.push("Sonntags rufen wir nicht an. Bitte wählen Sie einen anderen Tag.");
+      if (!v) errs.push(L("Bitte wählen Sie einen Tag.", "Please choose a day."));
+      else if (v < min) errs.push(L("Bitte wählen Sie einen Tag ab morgen.", "Please choose a day from tomorrow onwards."));
+      else if (new Date(v + "T12:00").getDay() === 0) errs.push(L("Sonntags rufen wir nicht an. Bitte wählen Sie einen anderen Tag.", "We do not call on Sundays. Please choose another day."));
       if (exactMode) {
         var tm = exact.querySelector("input").value;
-        if (!tm) errs.push("Bitte wählen Sie eine Uhrzeit.");
-        else if (tm < "08:00" || tm > "20:00") errs.push("Bitte wählen Sie eine Uhrzeit zwischen 8 und 20 Uhr.");
-      } else if (!period.querySelector("input:checked")) errs.push("Bitte wählen Sie Vormittag oder Nachmittag.");
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail.value.trim())) { errs.push("Bitte prüfen Sie Ihre E-Mail-Adresse."); mailBox.hidden = false; }
+        if (!tm) errs.push(L("Bitte wählen Sie eine Uhrzeit.", "Please choose a time."));
+        else if (tm < "08:00" || tm > "20:00") errs.push(L("Bitte wählen Sie eine Uhrzeit zwischen 8 und 20 Uhr.", "Please choose a time between 8 am and 8 pm."));
+      } else if (!period.querySelector("input:checked")) errs.push(L("Bitte wählen Sie Vormittag oder Nachmittag.", "Please choose morning or afternoon."));
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail.value.trim())) { errs.push(L("Bitte prüfen Sie Ihre E-Mail-Adresse.", "Please check your email address.")); mailBox.hidden = false; }
       var box = cb.querySelector("[data-errors]");
       if (errs.length) {
         e.preventDefault();
@@ -603,7 +629,6 @@
     var ruhig = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     var clamp = function (x) { return Math.max(0, Math.min(1, x)); };
     var sanft = function (x) { return 1 - Math.pow(1 - x, 3); };
-    var tausend = function (n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "."); };
     var teile = vm ? ["a", "b", "c"].map(function (k) { var el = vm.querySelector('[data-vm-n="' + k + '"]'); return { k: k, el: el, end: parseInt(el.getAttribute("data-end"), 10) }; }) : [];
     var warte = false;
     var male = function () {
@@ -612,7 +637,7 @@
       if (vm) {
         var r = vm.getBoundingClientRect(), p = clamp((vh * 0.2 - r.top) / (r.height - vh * 0.9));
         var w = { a: sanft(clamp(p / 0.36)), b: sanft(clamp((p - 0.32) / 0.34)), c: sanft(clamp((p - 0.66) / 0.26)) };
-        teile.forEach(function (t) { vm.style.setProperty("--" + t.k, w[t.k].toFixed(4)); t.el.textContent = tausend(Math.round(t.end * w[t.k])); });
+        teile.forEach(function (t) { vm.style.setProperty("--" + t.k, w[t.k].toFixed(4)); t.el.textContent = tausender(Math.round(t.end * w[t.k])); });
       }
       if (vmTl) {
         var tr = vmTl.getBoundingClientRect();

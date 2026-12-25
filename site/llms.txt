@@ -20,6 +20,26 @@ Quelle: Gutachterausschuss für Grundstückswerte in Berlin, Immobilienmarktberi
 ## Leistungen für Käufer
 - [Wohnung kaufen und Suchprofil anlegen](https://buchert-immobilien.de/kaufen/): passende Angebote im Berliner Zentrum, Kaufnebenkosten-Rechner
 
+## English version
+Matthias Buchert ("The Mitte Agent") is a real estate agent in Berlin-Mitte. He sells apartments in Berlin-Mitte and values them free of charge. Over 15 years of sales experience. The whole website is available in English.
+
+Contact: Granseer Straße 8, 10435 Berlin, Germany · Phone +49 151 44241999 · matthias.buchert@evernest.com
+
+- [Real estate agent in Berlin-Mitte](https://buchert-immobilien.de/en/): home page with reviews and contact
+- [Sell your apartment in Berlin-Mitte](https://buchert-immobilien.de/en/sell/): free valuation in four steps, net proceeds calculator, support through to the notary
+- [Berlin-Mitte market report](https://buchert-immobilien.de/en/sell-apartment-berlin-mitte/): purchase prices from 2021 to 2025
+- [Sell a rented apartment](https://buchert-immobilien.de/en/sell-rented-apartment/): ways to sell, price difference to vacant apartments, documents
+- [Sell or rent out?](https://buchert-immobilien.de/en/sell-or-rent-out/): free calculator with rent, costs, loan and taxes
+- [Buy an apartment in Berlin-Mitte](https://buchert-immobilien.de/en/buy/): search profile, closing cost calculator
+
+### Market data for Berlin-Mitte (apartments, locality of Mitte)
+Source: Gutachterausschuss für Grundstückswerte in Berlin (official property valuation committee), market reports
+- 2021: 662 sales, average purchase price €7,001 per m², range €3,824 to €10,398 per m²
+- 2022: 443 sales, average purchase price €7,446 per m², range €4,638 to €10,447 per m²
+- 2023: 391 sales, average purchase price €7,108 per m², range €4,316 to €9,831 per m²
+- 2024: 450 sales, average purchase price €7,070 per m², range €4,540 to €9,834 per m²
+- 2025: 779 sales, average purchase price €9,374 per m², range €3,501 to €15,914 per m²
+
 ## Rechtliches
 - [Impressum](https://buchert-immobilien.de/impressum/)
 - [Datenschutz](https://buchert-immobilien.de/datenschutz/)
