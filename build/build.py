@@ -9,7 +9,7 @@ DOMAIN = "https://buchert-immobilien.de"
 PHONE_DISPLAY = "0151 44241999"
 PHONE_INTL = "+4915144241999"
 EMAIL = "matthias.buchert@evernest.com"
-TODAY = "2026-12-25"  # Änderungsdatum in der Sitemap, bei inhaltlichen Änderungen anpassen
+TODAY = "2026-12-29"  # Änderungsdatum in der Sitemap, bei inhaltlichen Änderungen anpassen
 # Google Ads: erst eintragen, wenn das Konto steht. Leer = kein Cookie-Banner, kein Tracking.
 GOOGLE_ADS_ID = "AW-18592537973"          # z. B. "AW-123456789"
 GOOGLE_ADS_CONV_VERKAUF = "m8vVCIz9icgdEPW6zqFF"  # Conversion-Label für Bewertungsanfragen, z. B. "AbCdEfGh123"
@@ -18,7 +18,7 @@ ADS_PATH = "/wohnung-bewerten-mitte/"
 GA4_ID = "G-88NZJ95JMR"          # Google Analytics 4, Mess-ID, z. B. "G-ABC123XYZ"
 CLARITY_ID = "zwo60gb054"      # Microsoft Clarity, Projekt-ID, z. B. "abcd1234ef"
 TRACKING = bool(GOOGLE_ADS_ID or GA4_ID or CLARITY_ID)
-ASSET_VERSION = "20261225-2"  # bei jeder Design- oder Script-Änderung erhöhen
+ASSET_VERSION = "20261229-2"  # bei jeder Design- oder Script-Änderung erhöhen
 
 ORG = {
     "@type": ["RealEstateAgent", "LocalBusiness"],
@@ -560,6 +560,16 @@ def contact_fields(idp, email_hint, phone_hint):
 <div class="field"><label for="{idp}-tel">Telefonnummer * <span>{phone_hint}</span></label><input id="{idp}-tel" name="telefon" type="tel" autocomplete="tel" placeholder="z. B. 0170 1234567" required pattern="[0-9+ ()/\\-]{{6,}}"></div>'''
 
 
+def contact_choice(idp):
+    """Kurzer Kontaktteil der Bewertungsformulare: Name und nur ein Kontaktweg, E-Mail oder Telefon.
+    site.js blendet das nicht gewählte Feld aus und sendet es nicht mit, anfrage.php verlangt mindestens eines."""
+    return f'''<div class="field"><label for="{idp}-name">Ihr Name *</label><input id="{idp}-name" name="name" type="text" autocomplete="name" placeholder="Nachname genügt" required minlength="2"></div>
+<div class="field" data-kontaktwahl><p class="label" id="{idp}-weg">Wie darf ich Sie erreichen? <span>Eine Angabe genügt.</span></p>
+<div class="chips weg" role="radiogroup" aria-labelledby="{idp}-weg"><label class="chip"><input type="radio" name="kontaktweg" value="E-Mail" checked><span>E-Mail</span></label><label class="chip"><input type="radio" name="kontaktweg" value="Telefon"><span>Telefon</span></label></div></div>
+<div class="field" data-weg="E-Mail"><label for="{idp}-email">E-Mail-Adresse *</label><input id="{idp}-email" name="email" type="email" autocomplete="email" placeholder="name@beispiel.de" required></div>
+<div class="field" data-weg="Telefon" hidden><label for="{idp}-tel">Telefonnummer *</label><input id="{idp}-tel" name="telefon" type="tel" autocomplete="tel" placeholder="z. B. 0170 1234567" required disabled pattern="[0-9+ ()/\\-]{{6,}}"></div>'''
+
+
 HIDDEN = '<div class="hp" aria-hidden="true"><label for="{p}-website">Website</label><input id="{p}-website" name="website" type="text" tabindex="-1" autocomplete="off"></div><input type="hidden" name="ts" value=""><input type="hidden" name="quelle" value="">'
 
 
@@ -716,14 +726,10 @@ def sell_form(lp=False):
 {stepnav(label=nxt)}
 </fieldset>
 
-<fieldset class="step" data-title="Zustand der Wohnung" data-autonext>
-<legend>3. Zustand</legend>
+<fieldset class="step" data-title="Zustand und Zeitpunkt">
+<legend>3. Zustand und Zeitpunkt</legend>
 <div class="field"><p class="label">Zustand</p>{chips("zustand", [("Neuwertig oder frisch saniert", "Neuwertig"), ("Gepflegt", "Gepflegt"), ("Renovierungsbedürftig", "Renovierungsbedürftig")])}</div>
-{stepnav(label=nxt)}
-</fieldset>
-
-<fieldset class="step" data-title="Wann planen Sie den Verkauf?" data-autonext>
-<legend>4. Zeitpunkt</legend>
+<p class="label">Wann planen Sie den Verkauf? *</p>
 <div class="options">
 {opt("zeitpunkt", "In den nächsten 3 Monaten", "In den nächsten 3 Monaten")}
 {opt("zeitpunkt", "Innerhalb eines Jahres", "Innerhalb eines Jahres")}
@@ -732,10 +738,15 @@ def sell_form(lp=False):
 {stepnav(label=nxt)}
 </fieldset>
 
-<fieldset class="step" data-title="Wohin darf ich die Bewertung schicken?">
-<legend>5. Adresse und Kontakt</legend>
+<fieldset class="step" data-title="Wo liegt Ihre Wohnung?">
+<legend>4. Adresse</legend>
 <div class="field"><label for="v-adresse">Adresse der Wohnung *</label><input id="v-adresse" name="adresse" type="text" autocomplete="off" placeholder="Straße, Hausnummer, PLZ" required minlength="6"></div>
-{contact_fields(p, "für Ihre schriftliche Bewertung", "für Rückfragen zu Ihrer Wohnung")}
+{stepnav(label=nxt)}
+</fieldset>
+
+<fieldset class="step" data-title="Wohin darf ich die Bewertung schicken?">
+<legend>5. Kontakt</legend>
+{contact_choice(p)}
 {consent(p, "zur Erstellung der Bewertung")}
 {stepnav(True, "Bewertung kostenlos anfordern")}
 <p class="note">* Pflichtfeld. Sie erhalten Ihre Bewertung innerhalb von 24 Stunden. Ich bearbeite jede Anfrage persönlich.</p>
@@ -779,9 +790,9 @@ def sell_form(lp=False):
 
 <fieldset class="step" data-title="Fast fertig: Angaben bestätigen">
 <legend>4. Adresse und Kontakt</legend>
-<p class="small" style="color:#333">Bestätigen Sie Ihre Angaben, damit die Bewertung exakt zu Ihrer Wohnung passt. Die schriftliche Bewertung erhalten Sie per E-Mail. Details, die sich online nicht erfassen lassen, klären wir vorab telefonisch.</p>
+<p class="small" style="color:#333">Bestätigen Sie Ihre Angaben, damit die Bewertung exakt zu Ihrer Wohnung passt. Für Rückfragen und Ihre Bewertung genügt mir ein Kontaktweg.</p>
 <div class="field"><label for="v-adresse">Adresse der Wohnung *</label><input id="v-adresse" name="adresse" type="text" autocomplete="street-address" placeholder="Straße, Hausnummer, PLZ" required></div>
-{contact_fields(p, "für Ihre schriftliche Bewertung", "für Rückfragen zu Ihrer Wohnung")}
+{contact_choice(p)}
 {consent(p, "zur Erstellung der Bewertung")}
 {stepnav(True, "Angaben bestätigen &gt;&gt;")}
 <p class="note">* Pflichtfeld. Ihre Anfrage bearbeitet Matthias Buchert persönlich.</p>
@@ -1368,8 +1379,9 @@ def page_thanks():
 <div class="field" data-exact hidden><label for="r-zeit">Uhrzeit</label><input id="r-zeit" name="uhrzeit" type="time" min="08:00" max="20:00" step="900">
 <button class="linkbtn" type="button" data-toggle-exact style="color:var(--ink);align-self:flex-start">Zurück zu Vormittag oder Nachmittag</button></div>
 <div class="field" data-callback-mail><label for="r-email">E-Mail-Adresse * <span>für die Terminbestätigung</span></label><input id="r-email" name="email" type="email" autocomplete="email" placeholder="name@beispiel.de" required></div>
+<div class="field" data-callback-tel><label for="r-tel">Telefonnummer * <span>für den Rückruf</span></label><input id="r-tel" name="telefon" type="tel" autocomplete="tel" placeholder="z. B. 0170 1234567" required></div>
 <button class="btn" type="submit">Rückruftermin festlegen &gt;&gt;</button>
-<p class="note">Montag bis Samstag, 8 bis 20 Uhr. Die Bestätigung erhalten Sie per E-Mail.</p>
+<p class="note" data-callback-note>Montag bis Samstag, 8 bis 20 Uhr. Die Bestätigung erhalten Sie per E-Mail.</p>
 </form>
 </div>
 </section>
@@ -1391,7 +1403,7 @@ def page_thanks_callback():
     out = head("Rückruftermin bestätigt | Buchert Immobilien", "Ihr Rückruftermin ist eingetragen.", "/danke/rueckruf/", robots="noindex,follow")
     out += header()
     out += f'''<section class="band"><div class="wrap section" style="padding-bottom:88px">
-{done_card("Alles erledigt!<br>Ihr Rückruftermin ist eingetragen.", "<p>Wir rufen Sie zur gewählten Zeit an. Die Bestätigung erhalten Sie per E-Mail.</p>")}
+{done_card("Alles erledigt!<br>Ihr Rückruftermin ist eingetragen.", "<p data-callback-done>Wir rufen Sie zur gewählten Zeit an. Die Bestätigung erhalten Sie per E-Mail.</p>")}
 </div></section>
 '''
     out += FOOTER
@@ -1531,7 +1543,7 @@ def flow_section(href):
 <h2 id="lp-ablauf-h">So kommen Sie zu Ihrer Bewertung</h2>
 <ol class="lp-tl">
 <li><span class="lp-tl-dot">1</span><div><p class="lp-tl-time">Jetzt · rund 2 Minuten</p><h3>Angaben machen</h3><p>Zimmer, Größe und Zustand Ihrer Wohnung, bequem online.</p></div></li>
-<li><span class="lp-tl-dot">2</span><div><p class="lp-tl-time">Noch am selben Tag</p><h3>Kurzes Telefonat</h3><p>Ich rufe Sie an und kläre Details, die sich online nicht erfassen lassen.</p></div></li>
+<li><span class="lp-tl-dot">2</span><div><p class="lp-tl-time">Noch am selben Tag</p><h3>Kurze Rückfrage</h3><p>Ich melde mich bei Ihnen und kläre Details, die sich online nicht erfassen lassen.</p></div></li>
 <li><span class="lp-tl-dot">3</span><div><p class="lp-tl-time">Innerhalb von 24 Stunden</p><h3>Ihre Bewertung</h3><p>Ein realistischer Marktwert, schriftlich und nachvollziehbar begründet.</p></div></li>
 </ol>
 <a class="btn btn-light lp-flow-cta" href="{href}">Jetzt Wohnung bewerten &gt;&gt;</a>
