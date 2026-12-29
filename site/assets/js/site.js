@@ -404,6 +404,7 @@
     }
     function messageFor(el) {
       var n = el.name;
+      if (n === "name" && form.querySelector("[data-kontaktwahl]")) return L("Bitte geben Sie Ihren Namen an.", "Please enter your name.");
       if (n === "name") return L("Bitte geben Sie Ihren Vor- und Nachnamen an.", "Please enter your first and last name.");
       if (n === "email") return L("Bitte prüfen Sie Ihre E-Mail-Adresse.", "Please check your email address.");
       if (n === "telefon") return L("Bitte geben Sie eine gültige Telefonnummer an.", "Please enter a valid phone number.");
@@ -438,6 +439,21 @@
       miete.querySelectorAll("input").forEach(function (i) {
         i.disabled = !vermietet; i.required = vermietet && i.hasAttribute("data-miete-pflicht");
       });
+    }
+
+    // Kontaktweg: nur das gewählte Feld (E-Mail oder Telefon) zeigen, prüfen und senden
+    var wahl = form.querySelector("[data-kontaktwahl]");
+    function kontaktweg() {
+      var w = wahl.querySelector("input:checked").value;
+      form.querySelectorAll("[data-weg]").forEach(function (f) {
+        var an = f.getAttribute("data-weg") === w, i = f.querySelector("input");
+        f.hidden = !an; i.disabled = !an; i.classList.remove("is-bad");
+      });
+    }
+    if (wahl) {
+      wahl.addEventListener("change", function (e) { kontaktweg(); hideErrors(); biTrack("kontaktweg_wahl", { formular: form.id || "formular", weg: e.target.value }); });
+      window.addEventListener("pageshow", kontaktweg);
+      kontaktweg();
     }
     form.addEventListener("input", function (e) { if (e.target.classList.contains("is-bad")) e.target.classList.remove("is-bad"); });
 
@@ -501,11 +517,11 @@
     calc();
   });
 
-  // ---------- Name und E-Mail für die Rückruf-Bestätigung merken (nur in diesem Tab, bis zum Schließen) ----------
+  // ---------- Name, E-Mail und ob eine Telefonnummer vorliegt für den Rückruf merken (nur in diesem Tab, bis zum Schließen) ----------
   document.addEventListener("submit", function (e) {
     var fm = e.target;
     if (e.defaultPrevented || !fm.matches('form[action="/anfrage.php"]:not([data-callback])')) return;
-    try { sessionStorage.setItem("bi-kontakt", JSON.stringify({ name: fm.elements.name.value, email: fm.elements.email.value })); } catch (x) {}
+    try { sessionStorage.setItem("bi-kontakt", JSON.stringify({ name: fm.elements.name.value, email: fm.elements.email.disabled ? "" : fm.elements.email.value, tel: !fm.elements.telefon.disabled })); } catch (x) {}
   });
 
   // ---------- Danke-Seite und Rückruf ----------
@@ -513,6 +529,7 @@
   var t = params.get("t");
   var text = document.querySelector("[data-thanks-text]");
   if (text && t === "verkauf") text.textContent = L("Eine Bestätigung erhalten Sie per E-Mail.", "You will receive a confirmation by email.");
+  if (text && t === "verkauf" && params.get("k") === "tel") text.textContent = L("Ich melde mich persönlich bei Ihnen per Telefon.", "I will get back to you personally by phone.");
   if (text && t === "kontakt") text.textContent = L("Eine Bestätigung erhalten Sie per E-Mail.", "You will receive a confirmation by email.");
   if (text && params.get("q") === "rechner") text.textContent = L("Ich prüfe Ihr Ergebnis persönlich und sende es Ihnen innerhalb von 24 Stunden per E-Mail. Schauen Sie bitte auch im Spam-Ordner nach.", "I check your result personally and send it to you by email within 24 hours. Please also check your spam folder.");
   if (text && t === "kauf") text.textContent = L("Ihr Suchprofil ist angelegt. Passende Angebote erhalten Sie per E-Mail.", "Your search profile has been created. You will receive matching offers by email.");
@@ -551,9 +568,17 @@
     var ref = cb.querySelector('input[name="ref"]');
     if (ref) ref.value = (params.get("ref") || "").replace(/[^A-Za-z0-9]/g, "").slice(0, 16);
     var mailBox = cb.querySelector("[data-callback-mail]"), mail = cb.querySelector('input[name="email"]');
+    var telBox = cb.querySelector("[data-callback-tel]"), tel = cb.querySelector('input[name="telefon"]'), ohneMail = false;
     try {
       var kontakt = JSON.parse(sessionStorage.getItem("bi-kontakt") || "null");
       if (kontakt && kontakt.email) { mail.value = kontakt.email; cb.querySelector('input[name="name"]').value = kontakt.name || ""; mailBox.hidden = true; }
+      if (kontakt && kontakt.tel) { telBox.hidden = true; tel.disabled = true; }
+      if (kontakt && kontakt.tel && !kontakt.email) {
+        // Nur Telefon angegeben: keine E-Mail verlangen und keine Bestätigung per E-Mail versprechen
+        ohneMail = true; mail.disabled = true; mailBox.hidden = true;
+        cb.querySelector('input[name="name"]').value = kontakt.name || "";
+        cb.querySelector("[data-callback-note]").textContent = L("Montag bis Samstag, 8 bis 20 Uhr.", "Monday to Saturday, 8 am to 8 pm, Berlin time.");
+      }
     } catch (x) {}
     var date = cb.querySelector('input[name="datum"]');
     var d = new Date(); d.setDate(d.getDate() + 1);
@@ -580,7 +605,8 @@
         if (!tm) errs.push(L("Bitte wählen Sie eine Uhrzeit.", "Please choose a time."));
         else if (tm < "08:00" || tm > "20:00") errs.push(L("Bitte wählen Sie eine Uhrzeit zwischen 8 und 20 Uhr.", "Please choose a time between 8 am and 8 pm."));
       } else if (!period.querySelector("input:checked")) errs.push(L("Bitte wählen Sie Vormittag oder Nachmittag.", "Please choose morning or afternoon."));
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail.value.trim())) { errs.push(L("Bitte prüfen Sie Ihre E-Mail-Adresse.", "Please check your email address.")); mailBox.hidden = false; }
+      if (!tel.disabled && tel.value.replace(/[^0-9]/g, "").length < 6) errs.push(L("Bitte geben Sie eine gültige Telefonnummer an.", "Please enter a valid phone number."));
+      if (!ohneMail && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail.value.trim())) { errs.push(L("Bitte prüfen Sie Ihre E-Mail-Adresse.", "Please check your email address.")); mailBox.hidden = false; }
       var box = cb.querySelector("[data-errors]");
       if (errs.length) {
         e.preventDefault();
@@ -589,6 +615,8 @@
       }
     });
   }
+  var cbDone = document.querySelector("[data-callback-done]");
+  if (cbDone && params.get("k") === "tel") cbDone.textContent = L("Wir rufen Sie zur gewählten Zeit an.", "We will call you at the time you chose.");
   // Startseite: Bewertungs-Laufband – Sterne beim Hineinscrollen
   var lb = document.querySelector(".lb");
   if (lb) {

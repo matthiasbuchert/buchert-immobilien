@@ -43,9 +43,10 @@ function kundenVorlage(string $art, array $d): array {
                 'absaetze' => ['vielen Dank für Ihr Vertrauen. Ihre Bewertungsanfrage ist bei mir eingegangen. Ihre Bewertung erhalten Sie innerhalb von 24 Stunden.'],
                 'schritte' => [
                     'Ich prüfe Ihre Angaben und vergleiche sie mit den tatsächlichen Verkaufspreisen in Ihrer Lage.',
-                    $vermietet
-                        ? 'Offene Details, zum Beispiel zum Mietvertrag, kläre ich vorab telefonisch mit Ihnen.'
-                        : 'Offene Details, die sich online nicht erfassen lassen, kläre ich vorab telefonisch mit Ihnen.',
+                    ($vermietet
+                        ? 'Offene Details, zum Beispiel zum Mietvertrag, kläre ich vorab '
+                        : 'Offene Details, die sich online nicht erfassen lassen, kläre ich vorab ')
+                        . (!empty($d['nur_email']) ? 'per E-Mail mit Ihnen.' : 'telefonisch mit Ihnen.'),
                     'Sie erhalten Ihre schriftliche Bewertung per E-Mail.',
                 ],
                 'angaben' => [
@@ -195,9 +196,11 @@ function kundenVorlageEn(string $art, array $d): array {
                 'absaetze' => ['Thank you for your trust. I have received your valuation request. You will receive your valuation within 24 hours.'],
                 'schritte' => [
                     'I check your details and compare them with actual sale prices in your area.',
-                    $f('nutzung') === 'rented'
+                    !empty($d['nur_email'])
+                        ? 'I email you beforehand to clarify any open details that cannot be captured online.'
+                        : ($f('nutzung') === 'rented'
                         ? 'I call you beforehand to clarify any open details, for example about the tenancy agreement.'
-                        : 'I call you beforehand to clarify any open details that cannot be captured online.',
+                        : 'I call you beforehand to clarify any open details that cannot be captured online.'),
                     'You receive your written valuation by email.',
                 ],
                 'angaben' => [
