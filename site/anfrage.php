@@ -58,20 +58,20 @@ function sende(string $an, string $betreff, string $text, string $replyTo = '', 
     if ($replyTo !== '') { $headers[] = 'Reply-To: ' . $replyTo; }
     return mail($an, enc($betreff), $text, implode("\r\n", $headers), '-f' . ABSENDER);
 }
-/** E-Mail an Matthias Buchert mit Knopf, der die fertige Antwort an den Kunden zum Prüfen und Senden öffnet */
-function freigabeHtml(string $an, string $betreff, string $entwurf, string $anfrage): string {
-    $h = fn(string $s) => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
+/** Anfrage an Matthias Buchert senden, gestaltet wie die Kunden-E-Mails und mit Textfassung */
+function sendeIntern(string $betreff, string $titel, string $text, string $email, string $tel, string $vorweg = '', string $textVorweg = ''): bool {
+    return sende(EMPFAENGER, $betreff, $textVorweg . $text, $email, internHtml($titel, $text, $email, $tel, $vorweg));
+}
+/** Freigabe-Block mit Knopf, der die fertige Antwort an den Kunden zum Prüfen und Senden öffnet */
+function freigabeBlock(string $an, string $betreff, string $entwurf): string {
+    $p = fn(string $s, string $stil) => '<p style="margin:0 0 16px;' . MAIL_SCHRIFT . "$stil\">" . mailH($s) . '</p>';
     $link = 'mailto:' . str_replace('%40', '@', rawurlencode($an)) . '?subject=' . rawurlencode($betreff)
         . '&body=' . rawurlencode(str_replace("\n", "\r\n", $entwurf));
-    return '<!doctype html><html lang="de"><body style="margin:0;padding:24px;background:#ECEAE5;font-family:Arial,sans-serif;font-size:16px;line-height:1.5;color:#000">'
-        . '<div style="max-width:640px;margin:0 auto;background:#fff;border-radius:20px;padding:28px">'
-        . '<h1 style="margin:0 0 12px;font-size:24px;line-height:1.25">Bitte Ergebnis freigeben</h1>'
-        . '<p style="margin:0 0 20px">Der Kunde hat bisher nur eine Eingangsbestätigung ohne Zahlen erhalten. Mit dem Knopf öffnet sich die fertige E-Mail an den Kunden. Sie können sie prüfen, ändern und dann senden.</p>'
-        . '<p style="margin:0 0 24px"><a href="' . $h($link) . '" style="display:inline-block;background:#FF7A2F;color:#000;text-decoration:none;font-weight:bold;padding:14px 24px;border-radius:999px">Prüfen und an Kunden senden</a></p>'
-        . '<p style="margin:0 0 8px;font-size:14px;color:#555">Falls sich nichts öffnet: Text kopieren und an ' . $h($an) . ' senden.</p>'
-        . '<div style="background:#ECEAE5;border-radius:14px;padding:18px;margin:0 0 28px"><strong>Betreff: ' . $h($betreff) . '</strong><br><br>' . nl2br($h($entwurf)) . '</div>'
-        . '<h2 style="margin:0 0 12px;font-size:18px">Anfrage des Kunden</h2><div>' . nl2br($h($anfrage)) . '</div>'
-        . '</div></body></html>';
+    return $p('Der Kunde hat bisher nur eine Eingangsbestätigung ohne Zahlen erhalten. Mit dem Knopf öffnet sich die fertige E-Mail an den Kunden. Sie können sie prüfen, ändern und dann senden.', 'font-size:16px;line-height:1.55;color:#000000')
+        . mailKnopf('Prüfen und an Kunden senden', $link, true) . mailAbstand(16)
+        . $p("Falls sich nichts öffnet: Text kopieren und an $an senden.", 'font-size:14px;line-height:1.5;color:#595959')
+        . MAIL_TABELLE . '><tr><td bgcolor="#ECEAE5" style="background:#ECEAE5;border-radius:20px;padding:22px 24px;' . MAIL_SCHRIFT . 'font-size:15px;line-height:1.55;color:#000000"><strong>Betreff: ' . mailH($betreff) . '</strong><br><br>' . nl2br(mailH($entwurf)) . '</td></tr></table>'
+        . mailAbstand(32) . mailZwischentitel('Anfrage des Kunden');
 }
 
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') { back('/'); }
@@ -116,7 +116,7 @@ if ($typ === 'rueckruf') {
     if ($tel !== '' && !telefonOk($tel)) { back(SEITE_FEHLER); }
     $text = "Rückrufwunsch zur Anfrage $ref\n\nTermin: $datumText, $wann\n"
         . ($name !== '' ? "Name: $name\n" : '') . ($email !== '' ? "E-Mail: $email\n" : '') . ($tel !== '' ? "Telefon: $tel\n" : '') . $spracheText;
-    if (!sende(EMPFAENGER, "Rückrufwunsch $ref: $datumText, $wann", $text, $email)) { back(SEITE_FEHLER); }
+    if (!sendeIntern("Rückrufwunsch $ref: $datumText, $wann", "Rückruf am $datumText, $wann", $text, $email, $tel)) { back(SEITE_FEHLER); }
     if ($email !== '') { sendeKunde($email, $name, $en
         ? kundenVorlageEn('rueckruf', ['ref' => $ref, 'datum' => $d->format('l, j F Y'), 'wann' => $zeit !== '' ? "at $zeit" : ($tageszeit === 'Vormittag' ? 'in the morning, between 8 am and 12 noon' : 'in the afternoon, between 12 noon and 8 pm')])
         : kundenVorlage('rueckruf', ['ref' => $ref, 'datum' => $datumText, 'wann' => $wann])); }
@@ -228,15 +228,17 @@ $gruss = "Herzliche Grüße\nMatthias Buchert\nBuchert Immobilien – Der Mitte-
 if ($en) { $gruss = MAIL_GRUSS_EN . MAIL_HINWEIS_EN; }
 
 // Berechnete Ergebnisse: Entwurf zur Freigabe oben in die E-Mail an Matthias Buchert setzen
-$html = '';
+$vorweg = $textVorweg = '';
+$titel = preg_replace('/^(Neue[s]? \S+) [0-9A-F]{6}:/u', '$1:', preg_replace('/^\[Google Ads\] /', '', $betreff));
 if ($freigabeText !== '') {
     $betreff = '[Freigabe nötig] ' . $betreff;
+    $titel = 'Bitte Ergebnis freigeben';
     $freigabeText .= $gruss;
-    $html = freigabeHtml($email, $freigabeBetreff, $freigabeText, $text);
-    $text = "BITTE FREIGEBEN\nDer Kunde hat bisher nur eine Eingangsbestätigung ohne Zahlen erhalten. Zum Freigeben den folgenden Text prüfen und an $email senden.\n\n"
-        . "Betreff: $freigabeBetreff\n\n$freigabeText\n\n----------------------------------------\n\n$text";
+    $vorweg = freigabeBlock($email, $freigabeBetreff, $freigabeText);
+    $textVorweg = "BITTE FREIGEBEN\nDer Kunde hat bisher nur eine Eingangsbestätigung ohne Zahlen erhalten. Zum Freigeben den folgenden Text prüfen und an $email senden.\n\n"
+        . "Betreff: $freigabeBetreff\n\n$freigabeText\n\n----------------------------------------\n\n";
 }
-if (!sende(EMPFAENGER, $betreff, $text, $email, $html)) { back(SEITE_FEHLER); }
+if (!sendeIntern($betreff, $titel, $text, $email, $tel, $vorweg, $textVorweg)) { back(SEITE_FEHLER); }
 
 // Automatische E-Mail an den Kunden: nur Eingangsbestätigung, niemals berechnete Werte
 $angaben = ['ref' => $ref, 'bezirke' => field('bezirke', 200), 'anliegen' => $anliegen ?? ''];

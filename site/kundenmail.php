@@ -18,6 +18,9 @@ const MAIL_SEITE = 'https://buchert-immobilien.de';
 const MAIL_TELEFON = '0151 44241999';
 const MAIL_TELEFON_LINK = '+4915144241999';
 const MAIL_PORTRAIT = __DIR__ . '/assets/img/mail/portrait.jpg';
+const MAIL_KOPF = __DIR__ . '/assets/img/mail/kopf.jpg'; // Dächer in Mitte, wie im Kopf der Website
+const MAIL_SCHRIFT = "font-family:Geist,'Helvetica Neue',Helvetica,Arial,sans-serif;";
+const MAIL_TABELLE = '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"';
 
 /** Kundeneingabe für die Bestätigung: leer, wenn sie wie ein Link aussieht */
 function mailWert(string $s): string {
@@ -148,6 +151,7 @@ const MAIL_TEXTE = [
     'marke' => ['Der Mitte-Makler', 'The Mitte Agent'],
     'impressum' => ['Impressum', 'Legal notice'],
     'datenschutz' => ['Datenschutz', 'Privacy'],
+    'bild' => ['Dächer in Berlin-Mitte', 'Rooftops in Berlin-Mitte'],
     'hinweis' => [MAIL_HINWEIS, MAIL_HINWEIS_EN],
     'start_ziel' => ['', '/en/'],
     'impressum_ziel' => ['/impressum/', '/en/legal-notice/'],
@@ -302,19 +306,112 @@ function kundenText(array $v, string $name): string {
     return $t . "Herzliche Grüße\nMatthias Buchert\nBuchert Immobilien – Der Mitte-Makler\nGranseer Straße 8, 10435 Berlin\nTelefon " . MAIL_TELEFON . "\n" . MAIL_SEITE . "\n\n" . MAIL_HINWEIS;
 }
 
+// ---------- Bausteine der gestalteten E-Mails ----------
+function mailH(string $s): string { return htmlspecialchars($s, ENT_QUOTES, 'UTF-8'); }
+
+/** Abstand als eigene Zeile, weil Outlook Außenabstände an Tabellen nicht beachtet */
+function mailAbstand(int $px): string { return "<div style=\"height:{$px}px;line-height:{$px}px;font-size:1px\">&nbsp;</div>"; }
+
+function mailZwischentitel(string $s): string {
+    return '<h2 style="margin:0 0 14px;' . MAIL_SCHRIFT . 'font-size:22px;line-height:1.3;font-weight:500;letter-spacing:-0.2px;color:#000000">' . mailH($s) . '</h2>';
+}
+
+/** Schwarzer (oder oranger) Knopf wie auf der Website */
+function mailKnopf(string $text, string $ziel, bool $orange = false): string {
+    [$grund, $farbe] = $orange ? ['#FF7A2F', '#000000'] : ['#000000', '#FFFFFF'];
+    return '<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td bgcolor="' . $grund . "\" style=\"mso-padding-alt:16px 28px;background:$grund;border-radius:999px\">"
+        . '<a href="' . mailH($ziel) . '" style="display:inline-block;padding:16px 28px;' . MAIL_SCHRIFT . "font-size:14px;line-height:1.3;font-weight:600;letter-spacing:1.2px;text-transform:uppercase;color:$farbe;text-decoration:none;border-radius:999px\">" . mailH($text) . ' &gt;&gt;</a></td></tr></table>';
+}
+
+/** Graue Karte mit Bezeichnung und Wert */
+function mailAngaben(string $titel, array $angaben): string {
+    $zeilen = '';
+    foreach ($angaben as $k => $w) {
+        $linie = $zeilen !== '' ? 'border-top:1px solid #D5D2CB;' : '';
+        $zeilen .= "<tr><td width=\"38%\" valign=\"top\" style=\"{$linie}padding:10px 12px 10px 0;" . MAIL_SCHRIFT . 'font-size:15px;line-height:1.45;color:#595959">' . mailH((string)$k)
+            . "</td><td valign=\"top\" style=\"{$linie}padding:10px 0;" . MAIL_SCHRIFT . 'font-size:15px;line-height:1.45;font-weight:600;color:#000000;word-break:break-word">' . mailH((string)$w) . '</td></tr>';
+    }
+    return MAIL_TABELLE . '><tr><td bgcolor="#ECEAE5" style="background:#ECEAE5;border-radius:20px;padding:22px 24px 14px">' . mailZwischentitel($titel) . MAIL_TABELLE . ">$zeilen</table></td></tr></table>";
+}
+
+/** Gemeinsamer Rahmen im Stil der Website: Schriftzug, Foto der Dächer von Mitte, schwarze Fläche mit Titel, weiße Karte */
+function mailRahmen(string $betreff, string $vorschau, string $kopf, string $titel, string $inhalt, bool $en, bool $kunde): string {
+    $T = fn(string $k) => MAIL_TEXTE[$k][(int)$en];
+    $schrift = MAIL_SCHRIFT;
+    $tab = MAIL_TABELLE;
+    $link = fn(string $ziel, string $text) => '<a href="' . MAIL_SEITE . $ziel . '" style="color:#595959;text-decoration:underline">' . $text . '</a>';
+    return '<!doctype html><html lang="' . ($en ? 'en' : 'de') . '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><meta name="format-detection" content="telephone=no"><title>' . mailH($betreff) . '</title>'
+        . '<!--[if mso]><style>table,td,p,h1,h2,div,a,span{font-family:Arial,sans-serif!important}</style><![endif]--><style>@media (max-width:520px){.bi-rand{padding:0 0 32px!important}.bi-karte{padding:30px 22px 34px!important}.bi-kopf{padding:30px 22px 32px!important}.bi-titel{font-size:30px!important}.bi-marke{padding:20px 22px 18px!important}.bi-fuss{padding:24px 22px 0!important}}</style></head>'
+        . '<body style="margin:0;padding:0;background:#ECEAE5;-webkit-text-size-adjust:100%">'
+        . '<div style="display:none;mso-hide:all;max-height:0;overflow:hidden;opacity:0;color:#ECEAE5;font-size:1px;line-height:1px">' . mailH($vorschau) . str_repeat('&nbsp;&zwnj;', 60) . '</div>'
+        . "$tab bgcolor=\"#ECEAE5\" style=\"background:#ECEAE5\"><tr><td class=\"bi-rand\" align=\"center\" style=\"padding:32px 16px 44px\">"
+        . '<!--[if mso]><table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->'
+        . "$tab style=\"max-width:600px;margin:0 auto\">"
+        // Schriftzug
+        . '<tr><td class="bi-marke" align="left" bgcolor="#FFFFFF" style="background:#FFFFFF;border-radius:28px 28px 0 0;padding:24px 40px 22px"><div style="font-size:24px;line-height:1.15"><a href="' . MAIL_SEITE . $T('start_ziel') . "\" style=\"{$schrift}font-weight:600;text-decoration:none;color:#000000\">Buchert Immobilien</a></div><div style=\"padding-top:4px;{$schrift}font-size:11px;line-height:1.3;font-weight:500;letter-spacing:2.4px;text-transform:uppercase;color:#000000\">" . $T('marke') . '</div></td></tr>'
+        . ($kunde ? '<tr><td bgcolor="#000000" style="background:#000000;font-size:0;line-height:0"><img src="cid:kopf" width="600" alt="' . $T('bild') . "\" style=\"display:block;width:100%;max-width:600px;height:auto;border:0;{$schrift}font-size:13px;line-height:1.5;color:#BFBFBF\"></td></tr>" : '')
+        // Titel auf Schwarz, mit Häkchen wie auf der Danke-Seite
+        . '<tr><td class="bi-kopf" align="left" bgcolor="#000000" style="background:#000000;padding:36px 40px 38px">'
+        . '<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td width="32" height="32" align="center" valign="middle" bgcolor="#FF7A2F" style="width:32px;height:32px;background:#FF7A2F;border-radius:16px;font-family:Arial,sans-serif;font-size:17px;line-height:32px;font-weight:700;color:#000000">' . ($kunde ? '&#10003;&#65038;' : '!') . "</td><td style=\"padding-left:12px;{$schrift}font-size:15px;line-height:1.4;font-weight:500;color:#FFFFFF\">" . mailH($kopf) . '</td></tr></table>' . mailAbstand(18)
+        . "<h1 class=\"bi-titel\" style=\"margin:0;{$schrift}font-size:38px;line-height:1.14;font-weight:300;letter-spacing:-0.8px;color:#FFFFFF\">" . mailH($titel) . '</h1></td></tr>'
+        // Inhalt
+        . '<tr><td class="bi-karte" align="left" bgcolor="#FFFFFF" style="background:#FFFFFF;border-radius:0 0 28px 28px;padding:38px 40px 40px">' . $inhalt . '</td></tr>'
+        // Fußzeile
+        . ($kunde ? "<tr><td class=\"bi-fuss\" align=\"left\" style=\"padding:26px 40px 0;{$schrift}font-size:13px;line-height:1.6;color:#595959\">Buchert Immobilien, Matthias Buchert<br>Granseer Straße 8, 10435 Berlin<br>"
+            . $link($T('start_ziel'), 'buchert-immobilien.de') . ' &nbsp;·&nbsp; ' . $link($T('impressum_ziel'), $T('impressum')) . ' &nbsp;·&nbsp; ' . $link($T('datenschutz_ziel'), $T('datenschutz'))
+            . '<br><br>' . mailH($T('hinweis')) . '</td></tr>' : '')
+        . '</table><!--[if mso]></td></tr></table><![endif]--></td></tr></table></body></html>';
+}
+
+/**
+ * E-Mail an Matthias Buchert aus dem Klartext der Anfrage: GROSSGESCHRIEBENE Zeilen werden Abschnitte,
+ * „Bezeichnung: Wert“ wird eine Tabellenzeile. $vorweg steht vor den Angaben (Freigabe-Entwurf).
+ */
+function internHtml(string $betreff, string $text, string $email, string $tel, string $vorweg = ''): string {
+    $absatz = fn(string $s) => '<p style="margin:0 0 16px;' . MAIL_SCHRIFT . 'font-size:16px;line-height:1.55;color:#000000">' . mailH($s) . '</p>';
+    $zeilen = explode("\n", trim($text));
+    $inhalt = $vorweg . $absatz((string)array_shift($zeilen));
+    $knoepfe = '';
+    if ($tel !== '') { $knoepfe .= mailKnopf('Kunden anrufen', 'tel:' . preg_replace('/[^0-9+]/', '', $tel), $vorweg === '') . mailAbstand(10); }
+    if ($email !== '') { $knoepfe .= mailKnopf('Per E-Mail antworten', 'mailto:' . str_replace('%40', '@', rawurlencode($email)) . '?subject=' . rawurlencode('Ihre Anfrage bei Buchert Immobilien')) . mailAbstand(10); }
+    $inhalt .= $knoepfe;
+    $titel = 'Übersicht';
+    $felder = [];
+    $texte = '';
+    $ausgeben = function () use (&$inhalt, &$titel, &$felder, &$texte, $absatz): void {
+        if ($felder) { $inhalt .= mailAbstand(12) . mailAngaben($titel, $felder); }
+        if ($texte !== '') { $inhalt .= mailAbstand(20) . ($felder ? '' : mailZwischentitel($titel)) . $texte; }
+        $felder = [];
+        $texte = '';
+    };
+    foreach ($zeilen as $z) {
+        $z = trim($z);
+        if ($z === '') { continue; }
+        if (preg_match('/^[A-ZÄÖÜ][A-ZÄÖÜ \-]+$/u', $z)) {
+            $ausgeben();
+            $titel = $z === 'ERGEBNIS IM RECHNER' ? 'Ergebnis im Rechner' : mb_convert_case($z, MB_CASE_TITLE, 'UTF-8');
+        } elseif (!in_array($titel, ['Nachricht', 'Ergebnis im Rechner', 'Quelle'], true) && preg_match('/^([^:]{2,40}): (.+)$/u', $z, $t)) {
+            $felder[$t[1]] = $t[2];
+        } else {
+            $texte .= $absatz($z);
+        }
+    }
+    $ausgeben();
+    return mailRahmen($betreff, 'Neue Anfrage über Ihre Website', $vorweg === '' ? 'Neu über Ihre Website' : 'Freigabe nötig', $betreff, $inhalt, false, false);
+}
+
 /** Gestaltete Fassung. Tabellen und Inline-Styles, weil Outlook, GMX und WEB.DE nur das zuverlässig anzeigen. */
 function kundenHtml(array $v, string $name): string {
     $h = fn(string $s) => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
     $en = ($v['sprache'] ?? 'de') === 'en';
     $T = fn(string $k) => MAIL_TEXTE[$k][(int)$en];
-    $schrift = "font-family:Geist,'Helvetica Neue',Helvetica,Arial,sans-serif;";
-    $tab = '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"';
+    $schrift = MAIL_SCHRIFT;
+    $tab = MAIL_TABELLE;
     // Fließtext: „E-Mail“ und „24 Stunden“ nicht am Zeilenende trennen
     $satz = fn(string $s) => str_replace(['E-Mail', '24 Stunden', '24 hours'], ['<span style="white-space:nowrap">E-Mail</span>', '24&nbsp;Stunden', '24&nbsp;hours'], $h($s));
-    // Abstände als eigene Zeile, weil Outlook Außenabstände an Tabellen nicht beachtet
-    $abstand = fn(int $px) => "<div style=\"height:{$px}px;line-height:{$px}px;font-size:1px\">&nbsp;</div>";
+    $abstand = fn(int $px) => mailAbstand($px);
     $p = fn(string $s) => "<p style=\"margin:0 0 16px;{$schrift}font-size:17px;line-height:1.55;color:#000000\">" . $satz($s) . '</p>';
-    $h2 = fn(string $s) => "<h2 style=\"margin:0 0 16px;{$schrift}font-size:20px;line-height:1.3;font-weight:600;color:#000000\">" . $h($s) . '</h2>';
+    $h2 = fn(string $s) => mailZwischentitel($s);
 
     $inhalt = $p(mailAnrede($name, $en));
     foreach ($v['absaetze'] as $a) { $inhalt .= $p($a); }
@@ -337,52 +434,24 @@ function kundenHtml(array $v, string $name): string {
 
     $angaben = array_filter($v['angaben'], fn($w) => $w !== '');
     if (count($angaben) > 1) {
-        $zeilen = '';
-        $n = 0;
-        foreach ($angaben as $k => $w) {
-            $linie = $n++ ? 'border-top:1px solid #D5D2CB;' : '';
-            $zeilen .= "<tr><td width=\"38%\" valign=\"top\" style=\"{$linie}padding:10px 12px 10px 0;{$schrift}font-size:15px;line-height:1.45;color:#595959\">" . $h($k)
-                . "</td><td valign=\"top\" style=\"{$linie}padding:10px 0;{$schrift}font-size:15px;line-height:1.45;font-weight:600;color:#000000;word-break:break-word\">" . $h($w) . '</td></tr>';
-        }
-        $inhalt .= $abstand(12) . "$tab><tr><td bgcolor=\"#F6F5F2\" style=\"background:#F6F5F2;border-radius:20px;padding:22px 24px 14px\">" . $h2($T('angaben')) . "$tab>$zeilen</table></td></tr></table>"
+        $inhalt .= $abstand(12) . mailAngaben($T('angaben'), $angaben)
             . "<p style=\"margin:12px 0 0;{$schrift}font-size:14px;line-height:1.5;color:#595959\">" . $T('korrektur') . "</p>";
     }
 
     $telKnopf = str_starts_with($v['knopf'][1], 'tel:');
-    $knopf = $abstand(28) . '<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td bgcolor="#000000" style="mso-padding-alt:15px 28px;background:#000000;border-radius:999px">'
-        . '<a href="' . $h($v['knopf'][1]) . "\" style=\"display:inline-block;padding:15px 28px;{$schrift}font-size:16px;line-height:1.2;font-weight:600;color:#FFFFFF;text-decoration:none;border-radius:999px\">" . $h($v['knopf'][0]) . '</a></td></tr></table>';
+    $knopf = $abstand(28) . mailKnopf($v['knopf'][0], $v['knopf'][1]);
     if (!$telKnopf) {
         $knopf .= "<p style=\"margin:14px 0 0;{$schrift}font-size:15px;line-height:1.5;color:#595959\">" . $T('anruf') . " <a href=\"tel:" . MAIL_TELEFON_LINK . '" style="color:#000000;font-weight:600;text-decoration:none;white-space:nowrap">' . $T('telefon') . '</a></p>';
     }
 
-    $link = fn(string $ziel, string $text) => '<a href="' . MAIL_SEITE . $ziel . '" style="color:#595959;text-decoration:underline">' . $text . '</a>';
-    return '<!doctype html><html lang="' . ($en ? 'en' : 'de') . '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><meta name="format-detection" content="telephone=no"><title>' . $h($v['betreff']) . '</title>'
-        . '<!--[if mso]><style>table,td,p,h1,h2,div,a,span{font-family:Arial,sans-serif!important}</style><![endif]--><style>@media (max-width:520px){.bi-rand{padding:20px 12px 32px!important}.bi-karte{padding:28px 22px!important}.bi-titel{font-size:28px!important}}</style></head>'
-        . '<body style="margin:0;padding:0;background:#ECEAE5;-webkit-text-size-adjust:100%">'
-        . '<div style="display:none;mso-hide:all;max-height:0;overflow:hidden;opacity:0;color:#ECEAE5;font-size:1px;line-height:1px">' . $h($v['vorschau']) . str_repeat('&nbsp;&zwnj;', 60) . '</div>'
-        . "$tab bgcolor=\"#ECEAE5\" style=\"background:#ECEAE5\"><tr><td class=\"bi-rand\" align=\"center\" style=\"padding:36px 16px 44px\">"
-        . '<!--[if mso]><table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->'
-        . "$tab style=\"max-width:600px;margin:0 auto\">"
-        // Schriftzug
-        . '<tr><td align="left" style="padding:0 8px 22px"><div style="font-size:24px;line-height:1.15"><a href="' . MAIL_SEITE . $T('start_ziel') . "\" style=\"{$schrift}font-weight:600;text-decoration:none;color:#000000\">Buchert Immobilien</a></div><div style=\"padding-top:4px;{$schrift}font-size:11px;line-height:1.3;font-weight:500;letter-spacing:2.4px;text-transform:uppercase;color:#000000\">" . $T('marke') . "</div></td></tr>"
-        // Karte
-        . '<tr><td class="bi-karte" align="left" bgcolor="#FFFFFF" style="background:#FFFFFF;border-radius:28px;padding:40px">'
-        . "<p style=\"margin:0 0 12px;{$schrift}font-size:14px;line-height:1.4;font-weight:600;color:#595959\"><span style=\"color:#FF7A2F\">&#9679;</span>&nbsp; " . $h($v['kopf']) . '</p>'
-        . "<h1 class=\"bi-titel\" style=\"margin:0 0 24px;{$schrift}font-size:34px;line-height:1.15;font-weight:600;letter-spacing:-0.5px;color:#000000\">" . $h($v['titel']) . '</h1>'
-        . $inhalt . $knopf
-        // Unterschrift
-        . $abstand(32) . "$tab><tr><td colspan=\"2\" style=\"border-top:1px solid #D5D2CB;padding:28px 0 0;font-size:0;line-height:0\">&nbsp;</td></tr><tr>"
+    // Unterschrift
+    $gruss = mailAbstand(32) . "$tab><tr><td colspan=\"2\" style=\"border-top:1px solid #D5D2CB;padding:28px 0 0;font-size:0;line-height:0\">&nbsp;</td></tr><tr>"
         . '<td width="106" valign="middle"><img src="cid:portrait" width="88" height="88" alt="Matthias Buchert" style="display:block;width:88px;height:88px;border-radius:44px;border:0"></td>'
-        . "<td valign=\"middle\" style=\"{$schrift}font-size:15px;line-height:1.5;color:#595959\">" . $T('gruss') . "<br><strong style=\"font-size:18px;font-weight:600;color:#000000\">Matthias Buchert</strong><br>" . $T('rolle') . "</td></tr></table>"
-        . '</td></tr>'
-        // Fußzeile
-        . "<tr><td align=\"left\" style=\"padding:24px 8px 0;{$schrift}font-size:13px;line-height:1.6;color:#595959\">Buchert Immobilien, Matthias Buchert<br>Granseer Straße 8, 10435 Berlin<br>"
-        . $link($T('start_ziel'), 'buchert-immobilien.de') . ' &nbsp;·&nbsp; ' . $link($T('impressum_ziel'), $T('impressum')) . ' &nbsp;·&nbsp; ' . $link($T('datenschutz_ziel'), $T('datenschutz'))
-        . '<br><br>' . $h($T('hinweis')) . '</td></tr></table>'
-        . '<!--[if mso]></td></tr></table><![endif]--></td></tr></table></body></html>';
+        . "<td valign=\"middle\" style=\"{$schrift}font-size:15px;line-height:1.5;color:#595959\">" . $T('gruss') . "<br><strong style=\"font-size:18px;font-weight:600;color:#000000\">Matthias Buchert</strong><br>" . $T('rolle') . '</td></tr></table>';
+    return mailRahmen($v['betreff'], $v['vorschau'], $v['kopf'], $v['titel'], $inhalt . $knopf . $gruss, $en, true);
 }
 
 /** Bestätigung an den Kunden senden */
 function sendeKunde(string $an, string $name, array $vorlage): bool {
-    return sende($an, $vorlage['betreff'], kundenText($vorlage, $name), EMPFAENGER, kundenHtml($vorlage, $name), ['portrait' => MAIL_PORTRAIT]);
+    return sende($an, $vorlage['betreff'], kundenText($vorlage, $name), EMPFAENGER, kundenHtml($vorlage, $name), ['kopf' => MAIL_KOPF, 'portrait' => MAIL_PORTRAIT]);
 }
