@@ -212,6 +212,7 @@
   (function () {
     var cfg = window.BI_ADS; if (!cfg || !(cfg.id || cfg.ga || cfg.clarity)) return;
     var hatStat = !!(cfg.ga || cfg.clarity), hatAds = !!cfg.id;
+    var TERMIN = /^\/(danke\/rueckruf|en\/thank-you\/callback)\/$/;
     var KEY = "bi-consent", box = document.querySelector("[data-cc]");
     var opts = box && box.querySelector("[data-cc-opts]");
     var cbStat = box && box.querySelector("[data-cc-stat]"), cbAds = box && box.querySelector("[data-cc-ads]");
@@ -256,7 +257,7 @@
         adsOn = true; gtag("config", cfg.id);
         // Conversion für Google Ads: Danke-Seite nach einer Bewertungsanfrage
         var q = new URLSearchParams(location.search);
-        if (DANKE.test(location.pathname) && q.get("t") === "verkauf" && cfg.verkauf) gtag("event", "conversion", { send_to: cfg.id + "/" + cfg.verkauf, transaction_id: q.get("ref") || "" });
+        if ((DANKE.test(location.pathname) && q.get("t") === "verkauf" || TERMIN.test(location.pathname) && q.get("t") === "termin") && cfg.verkauf) gtag("event", "conversion", { send_to: cfg.id + "/" + cfg.verkauf, transaction_id: q.get("ref") || "" });
       }
     }
     function ladeClarity() {
@@ -284,8 +285,8 @@
         var q = new URLSearchParams(location.search);
         // Nicht doppelt zählen, wenn jemand auf der Danke-Seite nur die Sprache wechselt
         var vonDanke = false; try { vonDanke = DANKE.test(new URL(document.referrer).pathname); } catch (e) {}
-        if (DANKE.test(location.pathname) && q.get("t") && !vonDanke) biTrack("generate_lead", { formular: q.get("q") === "rechner" ? "rechner" : q.get("t") });
-        if (/^\/(danke\/rueckruf|en\/thank-you\/callback)\/$/.test(location.pathname)) biTrack("rueckruf_termin");
+        if ((DANKE.test(location.pathname) || TERMIN.test(location.pathname) && q.get("t") === "termin") && q.get("t") && !vonDanke) biTrack("generate_lead", { formular: q.get("q") === "rechner" ? "rechner" : q.get("t") });
+        if (TERMIN.test(location.pathname)) biTrack("rueckruf_termin");
       }
     }
 
@@ -345,6 +346,63 @@
     });
   })();
 
+  // ---------- Auswahl vor dem Formular: digital oder Telefontermin ----------
+  function zurWahl(form) {
+    var box = form.closest("[data-wahl-box]"); if (!box) return;
+    form.classList.remove("is-offen");
+    var w = box.querySelector("[data-wahl]"); w.classList.remove("is-zu");
+    w.querySelector("h3").focus({ preventScroll: true });
+  }
+  document.querySelectorAll("[data-wahl-box]").forEach(function (box) {
+    var w = box.querySelector("[data-wahl]");
+    box.querySelectorAll("[data-wahl-zu]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var weg = b.getAttribute("data-wahl-zu"), form = box.querySelector('[data-auswahl="' + weg + '"]');
+        w.classList.add("is-zu"); form.classList.add("is-offen");
+        var h = form.querySelector(".panel-head h3"); h.tabIndex = -1; h.focus({ preventScroll: true });
+        if (form.getBoundingClientRect().top < 0) window.scrollTo({ top: window.scrollY + form.getBoundingClientRect().top - 90 });
+        biTrack("formular_wahl", { weg: weg });
+      });
+    });
+  });
+
+  // ---------- Telefontermin: die nächsten 3 Werktage (Mo bis Fr, ohne Berliner Feiertage) ----------
+  function istFeiertag(d) {
+    var j = d.getUTCFullYear(), md = (d.getUTCMonth() + 1) + "-" + d.getUTCDate();
+    if (["1-1", "3-8", "5-1", "10-3", "12-25", "12-26"].indexOf(md) > -1) return true;
+    // Ostersonntag (Gregorianischer Kalender)
+    var a = j % 19, b = Math.floor(j / 100), c = j % 100, e = (19 * a + b - Math.floor(b / 4) - Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3) + 15) % 30;
+    var f = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - e - c % 4) % 7, g = Math.floor((a + 11 * e + 22 * f) / 451), n = e + f - 7 * g + 114;
+    var ostern = Date.UTC(j, Math.floor(n / 31) - 1, n % 31 + 1);
+    return [-2, 1, 39, 50].indexOf(Math.round((d.getTime() - ostern) / 864e5)) > -1;
+  }
+  document.querySelectorAll("[data-tage]").forEach(function (box) {
+    var form = box.closest("form"), zeitBox = form.querySelector("[data-termin-zeit]"), zeit = zeitBox.querySelector("select");
+    var heute = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Berlin" }).split("-");
+    var d = new Date(Date.UTC(+heute[0], heute[1] - 1, +heute[2])), n = 0, sprache = EN ? "en-GB" : "de-DE";
+    function tag(x, o) { o.timeZone = "UTC"; return x.toLocaleDateString(sprache, o); }
+    while (n < 3) {
+      d.setUTCDate(d.getUTCDate() + 1);
+      if (d.getUTCDay() % 6 === 0 || istFeiertag(d)) continue;
+      n++;
+      var l = document.createElement("label"), i = document.createElement("input"), s = document.createElement("span"), k = document.createElement("small");
+      l.className = "opt"; i.type = "radio"; i.name = "datum"; i.required = true; i.value = d.toISOString().slice(0, 10);
+      i.setAttribute("data-lang", tag(d, { weekday: "long", day: "numeric", month: "long" }));
+      s.textContent = tag(d, { weekday: "long" }); k.textContent = tag(d, { day: "numeric", month: "short" });
+      s.appendChild(k); l.appendChild(i); l.appendChild(s); box.appendChild(l);
+    }
+    function stand() {
+      var t = form.querySelector('input[name="datum"]:checked'), z = form.querySelector('input[name="tageszeit"]:checked'), genau = !!z && z.value === "Uhrzeit";
+      zeitBox.hidden = !genau; zeit.disabled = !genau;
+      var wann = !z ? "" : genau ? (zeit.value ? L("um " + zeit.value + " Uhr", "at " + zeit.value + " (Berlin time)") : "")
+        : z.value === "Vormittag" ? L("vormittags zwischen 8 und 12 Uhr", "between 8 am and 12 noon (Berlin time)") : L("nachmittags zwischen 12 und 20 Uhr", "between 12 noon and 8 pm (Berlin time)");
+      form.querySelector("[data-termin-text]").textContent = t && wann ? t.getAttribute("data-lang") + ", " + wann : "";
+    }
+    form.addEventListener("change", stand);
+    window.addEventListener("pageshow", stand);
+    form.addEventListener("submit", function () { try { sessionStorage.setItem("bi-termin", form.querySelector("[data-termin-text]").textContent); } catch (x) {} });
+  });
+
   // ---------- Mehrstufige Formulare ----------
   var calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   document.querySelectorAll("form[data-steps]").forEach(function (form) {
@@ -362,7 +420,7 @@
       if (title) title.textContent = steps[i].getAttribute("data-title");
       if (label) label.textContent = L("Schritt ", "Step ") + (i + 1) + L(" von ", " of ") + steps.length;
       if (bar) bar.style.width = ((i + 1) / steps.length * 100) + "%";
-      steps[i].querySelectorAll("[data-back]").forEach(function (b) { b.hidden = i === 0; });
+      steps[i].querySelectorAll("[data-back]").forEach(function (b) { b.hidden = i === 0 && !form.hasAttribute("data-auswahl"); });
       hideErrors();
       if (i > 0) biTrack("formular_schritt", { formular: form.id || "formular", schritt: i + 1, titel: steps[i].getAttribute("data-title") || "" });
     }
@@ -404,12 +462,14 @@
     }
     function messageFor(el) {
       var n = el.name;
-      if (n === "name" && form.querySelector("[data-kontaktwahl]")) return L("Bitte geben Sie Ihren Namen an.", "Please enter your name.");
+      if (n === "name" && form.querySelector("[data-kontaktwahl],[data-kurzname]")) return L("Bitte geben Sie Ihren Namen an.", "Please enter your name.");
       if (n === "name") return L("Bitte geben Sie Ihren Vor- und Nachnamen an.", "Please enter your first and last name.");
       if (n === "email") return L("Bitte prüfen Sie Ihre E-Mail-Adresse.", "Please check your email address.");
       if (n === "telefon") return L("Bitte geben Sie eine gültige Telefonnummer an.", "Please enter a valid phone number.");
       if (n === "einwilligung") return L("Bitte bestätigen Sie die Einwilligung.", "Please confirm your consent.");
       if (n === "adresse") return L("Bitte geben Sie die Adresse der Wohnung an.", "Please enter the address of the apartment.");
+      if (n === "datum") return L("Bitte wählen Sie einen Tag.", "Please choose a day.");
+      if (n === "tageszeit" || n === "uhrzeit") return L("Bitte wählen Sie eine Uhrzeit.", "Please choose a time.");
       if (n === "zeitpunkt" || n === "umzug" || n === "zimmer") return L("Bitte wählen Sie eine Antwort.", "Please choose an answer.");
       var l = form.querySelector('label[for="' + el.id + '"]');
       var feld = l ? l.textContent.replace(/\*.*$/, "").trim() : L("Pflichtfeld", "Required field");
@@ -422,7 +482,7 @@
         var bad = !el.checkValidity();
         if (el.required && el.type === "text" && el.value.trim().length < (el.minLength > 0 ? el.minLength : 1)) bad = true;
         if (el.name === "telefon" && el.value.replace(/[^0-9]/g, "").length < 6) bad = true;
-        if (el.name === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(el.value.trim())) bad = true;
+        if (el.name === "email" && (el.required || el.value.trim()) && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(el.value.trim())) bad = true;
         el.classList.toggle("is-bad", bad);
         if (bad) { errs.push(messageFor(el)); seen[el.name] = true; }
       });
@@ -460,7 +520,7 @@
     form.addEventListener("click", function (e) {
       var next = e.target.closest("[data-next]");
       var back = e.target.closest("[data-back]");
-      if (back) { e.preventDefault(); if (cur > 0) show(cur - 1); return; }
+      if (back) { e.preventDefault(); if (cur > 0) show(cur - 1); else zurWahl(form); return; }
       if (next) {
         var errs = validate(steps[cur]);
         if (errs.length) { e.preventDefault(); showErrors(errs); biTrack("formular_fehler", { formular: form.id || "formular", schritt: cur + 1 }); return; }
@@ -614,6 +674,12 @@
         box.hidden = false;
       }
     });
+  }
+  // Bestätigung mit dem gewählten Termin (nur aus diesem Tab, nur nach dem Telefontermin-Formular)
+  var terminOk = document.querySelector("[data-termin-ok]");
+  if (terminOk && t === "termin") {
+    try { terminOk.textContent = sessionStorage.getItem("bi-termin") || ""; } catch (x) {}
+    terminOk.hidden = !terminOk.textContent;
   }
   var cbDone = document.querySelector("[data-callback-done]");
   if (cbDone && params.get("k") === "tel") cbDone.textContent = L("Wir rufen Sie zur gewählten Zeit an.", "We will call you at the time you chose.");

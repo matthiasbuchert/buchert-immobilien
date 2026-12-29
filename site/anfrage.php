@@ -90,17 +90,20 @@ $ts = (int)field('ts', 20);
 if ($ts > 0 && (time() * 1000 - $ts) < MIN_SEKUNDEN * 1000) { back(SEITE_DANKE); }
 
 $typ = field('typ', 20);
-if (!in_array($typ, ['verkauf', 'kauf', 'kontakt', 'rueckruf', 'rechner'], true)) { back(SEITE_FEHLER); }
+if (!in_array($typ, ['verkauf', 'kauf', 'kontakt', 'rueckruf', 'termin', 'rechner'], true)) { back(SEITE_FEHLER); }
 
 // ---------- Rückruftermin ----------
-if ($typ === 'rueckruf') {
-    $ref = preg_replace('/[^A-Za-z0-9]/', '', field('ref', 16));
+// rueckruf: Terminwunsch nach einer Anfrage (Danke-Seite). termin: Telefontermin statt Online-Formular, eigene Anfrage.
+if ($typ === 'rueckruf' || $typ === 'termin') {
+    $neu = $typ === 'termin';
+    $ref = $neu ? strtoupper(substr(bin2hex(random_bytes(4)), 0, 6)) : preg_replace('/[^A-Za-z0-9]/', '', field('ref', 16));
     $datum = field('datum', 10);
     $zeit = field('uhrzeit', 5);
     $tageszeit = field('tageszeit', 20);
     $d = DateTime::createFromFormat('Y-m-d', $datum);
     $morgen = (new DateTime('tomorrow'))->setTime(0, 0);
     if (!$d || $d < $morgen || $d->format('N') === '7') { back(SEITE_FEHLER); }
+    if ($neu && ($d->format('N') === '6' || $d > new DateTime('+21 days'))) { back(SEITE_FEHLER); }
     if ($zeit !== '') {
         if (!preg_match('/^([01]\d|20):[0-5]\d$/', $zeit) || $zeit < '08:00' || $zeit > '20:00') { back(SEITE_FEHLER); }
         $wann = 'um ' . $zeit . ' Uhr';
@@ -113,14 +116,20 @@ if ($typ === 'rueckruf') {
     $email = field('email', 200);
     if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) { back(SEITE_FEHLER); }
     $tel = field('telefon', 40);
-    if ($tel !== '' && !telefonOk($tel)) { back(SEITE_FEHLER); }
-    $text = "Rückrufwunsch zur Anfrage $ref\n\nTermin: $datumText, $wann\n"
-        . ($name !== '' ? "Name: $name\n" : '') . ($email !== '' ? "E-Mail: $email\n" : '') . ($tel !== '' ? "Telefon: $tel\n" : '') . $spracheText;
-    if (!sende(EMPFAENGER, "Rückrufwunsch $ref: $datumText, $wann", $text, $email)) { back(SEITE_FEHLER); }
+    if (($neu || $tel !== '') && !telefonOk($tel)) { back(SEITE_FEHLER); }
+    if ($neu && (mb_strlen($name) < 2 || field('einwilligung', 5) !== 'ja')) { back(SEITE_FEHLER); }
+    $quelle = $neu ? field('quelle', 300) : '';
+    $betreff = ($neu ? 'Neuer Telefontermin' : 'Rückrufwunsch') . " $ref: $datumText, $wann";
+    if (stripos($quelle, 'Google Ads') !== false) { $betreff = '[Google Ads] ' . $betreff; }
+    $text = ($neu ? "Neuer Telefontermin über buchert-immobilien.de\nReferenz: $ref\nEingang: " . date('d.m.Y H:i') : "Rückrufwunsch zur Anfrage $ref") . "\n\nTermin: $datumText, $wann\n"
+        . ($name !== '' ? "Name: $name\n" : '') . ($email !== '' ? "E-Mail: $email\n" : '') . ($tel !== '' ? "Telefon: $tel\n" : '') . ($neu ? "Einwilligung zur Kontaktaufnahme: ja\n" : '') . $spracheText
+        . ($quelle !== '' ? "\nQUELLE\n$quelle\n" : '');
+    if (!sende(EMPFAENGER, $betreff, $text, $email)) { back(SEITE_FEHLER); }
     if ($email !== '') { sendeKunde($email, $name, $en
         ? kundenVorlageEn('rueckruf', ['ref' => $ref, 'datum' => $d->format('l, j F Y'), 'wann' => $zeit !== '' ? "at $zeit" : ($tageszeit === 'Vormittag' ? 'in the morning, between 8 am and 12 noon' : 'in the afternoon, between 12 noon and 8 pm')])
         : kundenVorlage('rueckruf', ['ref' => $ref, 'datum' => $datumText, 'wann' => $wann])); }
-    back(SEITE_RUECKRUF . ($email === '' ? '?k=tel' : ''));
+    $ziel = ($neu ? ['t' => 'termin', 'ref' => $ref] : []) + ($email === '' ? ['k' => 'tel'] : []);
+    back(SEITE_RUECKRUF . ($ziel ? '?' . http_build_query($ziel) : ''));
 }
 
 // ---------- Kontaktdaten prüfen ----------
