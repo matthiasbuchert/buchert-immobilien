@@ -18,7 +18,7 @@ ADS_PATH = "/wohnung-bewerten-mitte/"
 GA4_ID = "G-88NZJ95JMR"          # Google Analytics 4, Mess-ID, z. B. "G-ABC123XYZ"
 CLARITY_ID = "zwo60gb054"      # Microsoft Clarity, Projekt-ID, z. B. "abcd1234ef"
 TRACKING = bool(GOOGLE_ADS_ID or GA4_ID or CLARITY_ID)
-ASSET_VERSION = "20261229-1"  # bei jeder Design- oder Script-Änderung erhöhen
+ASSET_VERSION = "20261229-2"  # bei jeder Design- oder Script-Änderung erhöhen
 
 ORG = {
     "@type": ["RealEstateAgent", "LocalBusiness"],
@@ -681,14 +681,14 @@ def miete_felder(p):
 </div></div>'''
 
 
-def sell_form(lp=False):
+def digital_form(lp=False):
     p = "v"
     if lp:
         nxt = "Weiter &gt;&gt;"
         def chips(name, items, cls=""):
             return f'<div class="chips{cls}" role="radiogroup">' + "".join(
                 f'<label class="chip"><input type="radio" name="{name}" value="{esc(v)}"><span>{l}</span></label>' for v, l in items) + '</div>'
-        return f'''<form data-clarity-mask="True" class="panel lp-panel" id="bewertung-form" method="post" action="/anfrage.php" data-steps novalidate>
+        return f'''<form data-clarity-mask="True" class="panel lp-panel" id="bewertung-form" data-auswahl="digital" method="post" action="/anfrage.php" data-steps novalidate>
 <input type="hidden" name="typ" value="verkauf">
 {HIDDEN.format(p=p)}
 <div class="panel-head"><h3 data-step-title>Wie viele Zimmer hat Ihre Wohnung?</h3><span class="progress-label" data-step-label>Schritt 1 von 5</span></div>
@@ -739,8 +739,8 @@ def sell_form(lp=False):
 <p class="note">* Pflichtfeld. Sie erhalten Ihre Bewertung innerhalb von 24 Stunden. Ich bearbeite jede Anfrage persönlich.</p>
 </fieldset>
 </form>
-<p class="lp-micro"><span>Dauert 2 Minuten</span><span>Kostenlos</span><span>Ihre Daten bleiben bei mir</span></p>'''
-    return f'''<form data-clarity-mask="True" class="panel" id="bewertung-form" method="post" action="/anfrage.php" data-steps novalidate>
+<p class="lp-micro"><span>Kostenlos</span><span>Ihre Daten bleiben bei mir</span></p>'''
+    return f'''<form data-clarity-mask="True" class="panel" id="bewertung-form" data-auswahl="digital" method="post" action="/anfrage.php" data-steps novalidate>
 <input type="hidden" name="typ" value="verkauf">
 {HIDDEN.format(p=p)}
 <div class="panel-head"><h3 data-step-title>Wie groß ist Ihre Wohnung?</h3><span class="progress-label" data-step-label>Schritt 1 von 4</span></div>
@@ -785,6 +785,55 @@ def sell_form(lp=False):
 <p class="note">* Pflichtfeld. Ihre Anfrage bearbeitet Matthias Buchert persönlich.</p>
 </fieldset>
 </form>'''
+
+
+def termin_form():
+    """Telefontermin statt Online-Formular: nächste 3 Werktage (site.js füllt sie), Tageszeit oder Uhrzeit, dann Kontakt."""
+    zeiten = "".join(f'<option value="{h:02d}:{m}">{h}:{m}</option>' for h in range(8, 20) for m in ("00", "30"))
+    return f'''<form data-clarity-mask="True" class="panel lp-panel" id="termin-form" method="post" action="/anfrage.php" data-steps data-auswahl="telefon" novalidate>
+<input type="hidden" name="typ" value="termin">
+{HIDDEN.format(p="t")}
+<div class="panel-head"><h3 data-step-title>Wann darf ich Sie anrufen?</h3><span class="progress-label" data-step-label>Schritt 1 von 2</span></div>
+<div class="progress" aria-hidden="true"><span data-progress></span></div>
+<div class="errors" role="alert" data-errors hidden></div>
+
+<fieldset class="step active" data-title="Wann darf ich Sie anrufen?">
+<legend>1. Termin</legend>
+<div class="gruppe"><p class="label" id="t-tag">Tag *</p><div class="options tage" role="radiogroup" aria-labelledby="t-tag" data-tage></div></div>
+<div class="gruppe"><p class="label">Uhrzeit *</p>
+<div class="options tageszeit">
+{opt("tageszeit", "Vormittag", "Vormittag", "radio", "8 bis 12 Uhr")}
+{opt("tageszeit", "Nachmittag", "Nachmittag", "radio", "12 bis 20 Uhr")}
+{opt("tageszeit", "Uhrzeit", "Genaue Uhrzeit wählen")}
+</div></div>
+<div class="field" data-termin-zeit hidden><label for="t-zeit">Ihre Wunschzeit *</label><select id="t-zeit" name="uhrzeit" required disabled><option value="">Bitte wählen</option>{zeiten}</select></div>
+{stepnav()}
+</fieldset>
+
+<fieldset class="step" data-title="Unter welcher Nummer erreiche ich Sie?">
+<legend>2. Kontakt</legend>
+<p class="termin-text" data-termin-text></p>
+<div class="field"><label for="t-name">Ihr Name *</label><input id="t-name" name="name" type="text" autocomplete="name" placeholder="Nachname genügt" required minlength="2" data-kurzname></div>
+<div class="field"><label for="t-tel">Telefonnummer *</label><input id="t-tel" name="telefon" type="tel" autocomplete="tel" placeholder="z. B. 0170 1234567" required pattern="[0-9+ ()/\\-]{{6,}}"></div>
+<div class="field"><label for="t-email">E-Mail-Adresse <span>freiwillig, für die Terminbestätigung</span></label><input id="t-email" name="email" type="email" autocomplete="email" placeholder="name@beispiel.de"></div>
+{consent("t", "zur Bearbeitung meiner Anfrage")}
+{stepnav(True, "Telefontermin vereinbaren")}
+<p class="note">* Pflichtfeld. Ich rufe Sie persönlich an.</p>
+</fieldset>
+</form>'''
+
+
+def sell_form(lp=False):
+    """Erst die Wahl: digital oder Telefontermin. site.js öffnet danach das passende Formular. Ohne JavaScript erscheint das digitale."""
+    return f'''<div class="wahl-box" data-wahl-box>
+<div class="panel wahl" data-wahl>
+<div class="panel-head"><h3 tabindex="-1">Wie möchten Sie starten?</h3></div>
+<button class="wahl-btn" type="button" data-wahl-zu="digital"><strong>Jetzt digital</strong><span>{"5" if lp else "4"} kurze Schritte, dauert etwa 2 Minuten</span></button>
+<button class="wahl-btn" type="button" data-wahl-zu="telefon"><strong>Telefontermin vereinbaren</strong><span>Ich rufe Sie an und wir besprechen alles persönlich</span></button>
+</div>
+{digital_form(lp)}
+{termin_form()}
+</div>'''
 
 
 def page_sell():
@@ -1386,7 +1435,7 @@ def page_thanks_callback():
     out = head("Rückruftermin bestätigt | Buchert Immobilien", "Ihr Rückruftermin ist eingetragen.", "/danke/rueckruf/", robots="noindex,follow")
     out += header()
     out += f'''<section class="band"><div class="wrap section" style="padding-bottom:88px">
-{done_card("Alles erledigt!<br>Ihr Rückruftermin ist eingetragen.", "<p data-callback-done>Wir rufen Sie zur gewählten Zeit an. Die Bestätigung erhalten Sie per E-Mail.</p>")}
+{done_card("Alles erledigt!<br>Ihr Rückruftermin ist eingetragen.", "<p class=\"termin-text\" data-termin-ok hidden></p><p data-callback-done>Wir rufen Sie zur gewählten Zeit an. Die Bestätigung erhalten Sie per E-Mail.</p>")}
 </div></section>
 '''
     out += FOOTER

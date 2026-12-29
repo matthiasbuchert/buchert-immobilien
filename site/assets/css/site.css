@@ -1298,3 +1298,25 @@ html[lang="en"] .more-tile span::after{content:"Open map >>"}
   .brand-name span{font-size:10px;letter-spacing:.16em}
   body.home .brand-name,body.photo .brand-name{padding-right:14px}
 }
+
+/* Auswahl vor dem Bewertungsformular: digital oder Telefontermin */
+.wahl,.js [data-auswahl]:not(.is-offen),html:not(.js) #termin-form{display:none}
+.js .wahl{display:flex}.js .wahl.is-zu{display:none}
+.wahl h3:focus,.wahl-box .panel-head h3:focus{outline:none}
+.wahl-btn{display:flex;flex-direction:column;gap:4px;text-align:left;width:100%;padding:22px 64px 22px 22px;border:1px solid #8C8C8C;border-radius:20px;background:#fff;color:var(--ink);font:inherit;line-height:1.35;cursor:pointer;position:relative;transition:background-color .3s,border-color .3s,transform .4s cubic-bezier(.22,1,.36,1),box-shadow .4s}
+.wahl-btn strong{font-size:20px;font-weight:600}
+.wahl-btn span{font-size:15px;color:var(--muted)}
+.wahl-btn::after{content:"";position:absolute;right:18px;top:50%;width:32px;height:32px;margin-top:-16px;border-radius:50%;background:var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M8 5l5 5-5 5' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/18px no-repeat}
+.wahl-btn:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+@media (hover:hover){.wahl-btn:hover{border-color:var(--ink);transform:translateY(-2px);box-shadow:0 8px 20px rgba(0,0,0,.08)}}
+.options.tage{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.tage .opt span{align-items:center;text-align:center;padding:12px 6px;min-height:68px}
+@media (max-width:600px){.tage .opt span{font-size:14px;padding:12px 2px}.tage .opt span small{font-size:13px}}
+.options.tageszeit{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.tageszeit .opt:last-child{grid-column:1/-1}
+.lp-panel .tage .opt span::after,.lp-panel .tageszeit .opt:not(:last-child) span::after{display:none}
+.termin-text{font-weight:600;background:var(--warm);border-radius:14px;padding:14px 18px}
+.gruppe{display:flex;flex-direction:column;gap:8px}.gruppe .label{margin:0}
+.done p.termin-text{color:var(--ink)}
+.termin-text:empty{display:none}
+@media (prefers-reduced-motion:reduce){.wahl-btn{transition:none}.wahl-btn:hover{transform:none}}
