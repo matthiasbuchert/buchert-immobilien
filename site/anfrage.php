@@ -25,6 +25,9 @@ function field(string $k, int $max = 300): string {
     $v = trim(str_replace(["\r", "\n", "\0"], ' ', (string)$v));
     return mb_substr($v, 0, $max);
 }
+function telefonOk(string $tel): bool {
+    return strlen(preg_replace('/\D/', '', $tel)) >= 6 && !preg_match('/[^0-9+ ()\/\-]/', $tel);
+}
 function enc(string $s): string { return '=?UTF-8?B?' . base64_encode($s) . '?='; }
 function sende(string $an, string $betreff, string $text, string $replyTo = '', string $html = '', array $bilder = []): bool {
     $headers = [
@@ -109,13 +112,15 @@ if ($typ === 'rueckruf') {
     $name = field('name', 120);
     $email = field('email', 200);
     if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) { back(SEITE_FEHLER); }
+    $tel = field('telefon', 40);
+    if ($tel !== '' && !telefonOk($tel)) { back(SEITE_FEHLER); }
     $text = "Rückrufwunsch zur Anfrage $ref\n\nTermin: $datumText, $wann\n"
-        . ($name !== '' ? "Name: $name\n" : '') . ($email !== '' ? "E-Mail: $email\n" : '') . $spracheText;
+        . ($name !== '' ? "Name: $name\n" : '') . ($email !== '' ? "E-Mail: $email\n" : '') . ($tel !== '' ? "Telefon: $tel\n" : '') . $spracheText;
     if (!sende(EMPFAENGER, "Rückrufwunsch $ref: $datumText, $wann", $text, $email)) { back(SEITE_FEHLER); }
     if ($email !== '') { sendeKunde($email, $name, $en
         ? kundenVorlageEn('rueckruf', ['ref' => $ref, 'datum' => $d->format('l, j F Y'), 'wann' => $zeit !== '' ? "at $zeit" : ($tageszeit === 'Vormittag' ? 'in the morning, between 8 am and 12 noon' : 'in the afternoon, between 12 noon and 8 pm')])
         : kundenVorlage('rueckruf', ['ref' => $ref, 'datum' => $datumText, 'wann' => $wann])); }
-    back(SEITE_RUECKRUF);
+    back(SEITE_RUECKRUF . ($email === '' ? '?k=tel' : ''));
 }
 
 // ---------- Kontaktdaten prüfen ----------
@@ -123,9 +128,12 @@ $name = field('name', 120);
 $email = field('email', 200);
 $tel = field('telefon', 40);
 $einw = field('einwilligung', 5);
-if (mb_strlen($name) < 3) { back(SEITE_FEHLER); }
-if (!filter_var($email, FILTER_VALIDATE_EMAIL)) { back(SEITE_FEHLER); }
-if (strlen(preg_replace('/\D/', '', $tel)) < 6 || preg_match('/[^0-9+ ()\/\-]/', $tel)) { back(SEITE_FEHLER); }
+// Bewertungsformulare: ein Kontaktweg genügt. Alle anderen Formulare verlangen E-Mail und Telefon.
+$einWeg = $typ === 'verkauf';
+if (mb_strlen($name) < ($einWeg ? 2 : 3)) { back(SEITE_FEHLER); }
+if ($email === '' && $tel === '') { back(SEITE_FEHLER); }
+if (!($einWeg && $email === '') && !filter_var($email, FILTER_VALIDATE_EMAIL)) { back(SEITE_FEHLER); }
+if (!($einWeg && $tel === '') && !telefonOk($tel)) { back(SEITE_FEHLER); }
 if ($einw !== 'ja') { back(SEITE_FEHLER); }
 
 $ref = strtoupper(substr(bin2hex(random_bytes(4)), 0, 6));
@@ -148,7 +156,7 @@ if ($typ === 'verkauf') {
         . "WOHNUNG\nAdresse: $adresse\nWohnfläche: " . field('flaeche', 20) . " m²\nZimmer: " . field('zimmer', 20)
         . "\nBaujahr: " . $w('baujahr') . "\nZustand: " . $w('zustand') . (field('nutzung') !== '' ? "\nNutzung: " . field('nutzung') : '')
         . "\nVerkaufszeitpunkt: " . $w('zeitpunkt') . $miete . "\n\n"
-        . "KONTAKT\nName: $name\nE-Mail: $email\nTelefon: $tel\n" . "Einwilligung zur Kontaktaufnahme: ja\n";
+        . "KONTAKT\nName: $name\nE-Mail: " . ($email !== '' ? $email : 'nicht angegeben, bitte anrufen') . "\nTelefon: " . ($tel !== '' ? $tel : 'nicht angegeben, bitte per E-Mail antworten') . "\n" . "Einwilligung zur Kontaktaufnahme: ja\n";
 } elseif ($typ === 'rechner') {
     $adresse = field('adresse', 200);
     if (mb_strlen($adresse) < 6) { back(SEITE_FEHLER); }
@@ -233,10 +241,12 @@ if (!sende(EMPFAENGER, $betreff, $text, $email, $html)) { back(SEITE_FEHLER); }
 // Automatische E-Mail an den Kunden: nur Eingangsbestätigung, niemals berechnete Werte
 $angaben = ['ref' => $ref, 'bezirke' => field('bezirke', 200), 'anliegen' => $anliegen ?? ''];
 foreach (['adresse', 'flaeche', 'zimmer', 'baujahr', 'zustand', 'nutzung', 'zeitpunkt', 'budget', 'finanzierung', 'umzug', 'thema'] as $k) { $angaben[$k] = field($k, 200); }
-sendeKunde($email, $name, $en ? kundenVorlageEn(field('typ', 20), $angaben) : kundenVorlage(field('typ', 20), $angaben));
+$angaben['nur_email'] = $tel === '';
+if ($email !== '') { sendeKunde($email, $name, $en ? kundenVorlageEn(field('typ', 20), $angaben) : kundenVorlage(field('typ', 20), $angaben)); }
 
 $ziel = ['t' => $typ, 'ref' => $ref];
 if (field('typ', 20) === 'rechner') { $ziel['q'] = 'rechner'; }
+if ($email === '') { $ziel['k'] = 'tel'; } // keine Bestätigung per E-Mail versprechen
 if ($typ === 'kauf') {
     // Suchkriterien für die passenden Angebote auf der Danke-Seite
     $ziel['bz'] = $bezirke;
